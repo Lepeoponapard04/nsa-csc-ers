@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuel & Oil</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left"><div class="topbar-title">Fuel & Oil Records</div></div>
+      <div class="topbar-right"><span id="clock"></span><button class="btn btn-primary btn-sm" onclick="openModal()">+ New Record</button></div>
+    </div>
+    <div class="page-body">
+      <div id="sumCards" class="g4 mb16"></div>
+      <div class="g2 mb16">
+        <div class="panel"><div class="panel-head"><div class="panel-title">Daily HFO Consumption (MT)</div></div><div class="panel-body"><canvas id="cFuel" height="190"></canvas></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-title">Fuel Type Breakdown</div></div><div class="panel-body" style="display:flex;align-items:center;justify-content:center;"><canvas id="cPie" height="190" style="max-width:210px;"></canvas></div></div>
+      </div>
+      <div class="panel mb16">
+        <div class="panel-body" style="padding:10px 16px;">
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;min-width:110px;"><label class="f-label">Type</label><select class="f-ctrl" id="fType" style="padding:6px 8px;"><option value="">All</option><option>HFO</option><option>MDO</option><option>MGO</option><option>Lube Oil</option><option>Hydraulic Oil</option></select></div>
+            <div class="form-group" style="flex:1;min-width:110px;"><label class="f-label">From</label><input type="date" class="f-ctrl" id="fFrom" style="padding:6px 8px;"></div>
+            <div class="form-group" style="flex:1;min-width:110px;"><label class="f-label">To</label><input type="date" class="f-ctrl" id="fTo" style="padding:6px 8px;"></div>
+            <div style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" onclick="renderAll()">Filter</button><button class="btn btn-ghost btn-sm" onclick="clrFilter()">Clear</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Consumption Records</div><span id="rCount" style="font-family:var(--f-mono);font-size:9px;color:var(--text-dim);"></span></div>
+        <div id="tWrap" style="overflow-x:auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay hidden" id="mOverlay">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><div class="modal-title"><span id="mTitle">New Record</span></div><button class="modal-close" onclick="closeModal()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="eId">
+      <div class="form-row fr3 mb12">
+        <div class="form-group"><label class="f-label">Date *</label><input type="date" class="f-ctrl" id="fDate"></div>
+        <div class="form-group"><label class="f-label">Type *</label><select class="f-ctrl" id="fFType"><option>HFO</option><option>MDO</option><option>MGO</option><option>Lube Oil</option><option>Hydraulic Oil</option></select></div>
+        <div class="form-group"><label class="f-label">Engine / System</label><select class="f-ctrl" id="fEng"><option>Main Engine</option><option>Aux Engine / DG1</option><option>Aux Engine / DG2</option><option>Boiler</option><option>Emergency Generator</option></select></div>
+      </div>
+      <div class="form-row fr4 mb12">
+        <div class="form-group"><label class="f-label">Consumption (MT)</label><input type="number" step="0.01" class="f-ctrl" id="fCons" placeholder="0.00"></div>
+        <div class="form-group"><label class="f-label">Bunkered (MT)</label><input type="number" step="0.01" class="f-ctrl" id="fBunk" placeholder="0.00"></div>
+        <div class="form-group"><label class="f-label">Remaining (MT)</label><input type="number" step="0.01" class="f-ctrl" id="fRem" placeholder="0.00"></div>
+        <div class="form-group"><label class="f-label">Logged By</label><input type="text" class="f-ctrl" id="fBy"></div>
+      </div>
+      <div class="form-row mb12"><div class="form-group"><label class="f-label">Remarks</label><textarea class="f-ctrl" id="fRem2" rows="2" placeholder="Optional..."></textarea></div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveEntry()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Save</button>
+    </div>
+  </div>
+</div>
+<script>
+const user=Auth.require(); renderSidebar('fuel-oil'); startClock('clock');
+let fc=null,pc=null;
+renderAll();
+AutoDraft.init('fuel-oil');
+function getFiltered(){
+  let d=Store.get('fuel');
+  const t=document.getElementById('fType').value,f=document.getElementById('fFrom').value,to=document.getElementById('fTo').value;
+  if(t)d=d.filter(r=>r.type===t); if(f)d=d.filter(r=>r.date>=f); if(to)d=d.filter(r=>r.date<=to);
+  return d;
+}
+function renderAll(){renderSummary();renderCharts();renderTable();}
+function renderSummary(){
+  const fuel=Store.get('fuel');
+  const hfo=fuel.filter(f=>f.type==='HFO'), mdo=fuel.filter(f=>f.type==='MDO'||f.type==='MGO'), lube=fuel.filter(f=>f.type==='Lube Oil'||f.type==='Hydraulic Oil');
+  const tHfo=hfo.reduce((s,f)=>s+Number(f.consumption),0).toFixed(2), hfoR=hfo.length?hfo[0].remaining:'—';
+  const tMdo=mdo.reduce((s,f)=>s+Number(f.consumption),0).toFixed(2), tLube=lube.reduce((s,f)=>s+Number(f.consumption),0).toFixed(3);
+  document.getElementById('sumCards').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total HFO Consumed</div><div class="stat-value">${tHfo}</div><div class="stat-unit">Metric Tonnes</div></div>
+    <div class="stat-card"><div class="stat-label">HFO Remaining</div><div class="stat-value">${hfoR}</div><div class="stat-unit">Metric Tonnes</div></div>
+    <div class="stat-card"><div class="stat-label">Total MDO/MGO</div><div class="stat-value">${tMdo}</div><div class="stat-unit">Metric Tonnes</div></div>
+    <div class="stat-card"><div class="stat-label">Total Lube Oil</div><div class="stat-value">${tLube}</div><div class="stat-unit">Metric Tonnes</div></div>`;
+}
+function renderCharts(){
+  const fuel=Store.get('fuel');
+  Chart.defaults.color='#3d5878'; Chart.defaults.borderColor='rgba(0,48,135,0.15)'; Chart.defaults.font.family="'JetBrains Mono',monospace"; Chart.defaults.font.size=10;
+  const byDate={};
+  fuel.filter(f=>f.type==='HFO').forEach(f=>{byDate[f.date]=(byDate[f.date]||0)+Number(f.consumption);});
+  const dates=Object.keys(byDate).sort().slice(-10), vals=dates.map(d=>byDate[d]);
+  if(fc)fc.destroy();
+  fc=new Chart(document.getElementById('cFuel'),{type:'bar',data:{labels:dates.map(d=>fmtDate(d)),datasets:[{label:'HFO (MT)',data:vals,backgroundColor:'rgba(212,145,58,0.3)',borderColor:'rgba(212,145,58,0.7)',borderWidth:1,borderRadius:1}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(180,140,60,0.07)'}},x:{grid:{display:false}}}}});
+  const types={};fuel.forEach(f=>{types[f.type]=(types[f.type]||0)+Number(f.consumption);});
+  const cols=['rgba(212,145,58,0.8)','rgba(68,136,204,0.8)','rgba(58,170,106,0.8)','rgba(204,68,68,0.8)','rgba(150,100,200,0.8)'];
+  if(pc)pc.destroy();
+  pc=new Chart(document.getElementById('cPie'),{type:'doughnut',data:{labels:Object.keys(types),datasets:[{data:Object.values(types),backgroundColor:cols,borderColor:'rgba(8,9,11,0.8)',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'right',labels:{padding:12,boxWidth:12}}}}});
+}
+function renderTable(){
+  const data=getFiltered(); document.getElementById('rCount').textContent=`${data.length} record${data.length!==1?'s':''}`;
+  const w=document.getElementById('tWrap');
+  if(!data.length){w.innerHTML=`<div class="empty-state"><p>No records found.</p></div>`;return;}
+  w.innerHTML=`<table class="tbl"><thead><tr><th>Date</th><th>Type</th><th>Engine/System</th><th>Consumed (MT)</th><th>Bunkered (MT)</th><th>Remaining (MT)</th><th>Logged By</th><th>Remarks</th><th>Actions</th></tr></thead>
+  <tbody>${data.map(r=>`<tr><td>${fmtDate(r.date)}</td><td><span class="badge ${r.type==='HFO'?'b-yellow':r.type==='MDO'||r.type==='MGO'?'b-blue':'b-green'}">${r.type}</span></td><td>${r.engine||'—'}</td><td>${r.consumption} MT</td><td>${Number(r.bunkered)>0?r.bunkered+' MT':'—'}</td><td>${r.remaining} MT</td><td>${r.loggedBy||'—'}</td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.remarks||'—'}</td>
+  <td style="white-space:nowrap;"><button class="btn btn-secondary btn-sm" onclick="editEntry('${r.id}')" style="padding:3px 7px;font-size:10px;">Edit</button><button class="btn btn-danger btn-sm" onclick="delEntry('${r.id}')" style="padding:3px 7px;font-size:10px;margin-left:3px;">Del</button></td></tr>`).join('')}</tbody></table>`;
+}
+function clrFilter(){document.getElementById('fType').value='';document.getElementById('fFrom').value='';document.getElementById('fTo').value='';renderAll();}
+function openModal(e=null){
+  document.getElementById('mTitle').textContent=e?'Edit Record':'New Fuel/Oil Record';
+  document.getElementById('eId').value=e?e.id:'';
+  document.getElementById('fDate').value=e?e.date:todayISO();
+  document.getElementById('fFType').value=e?e.type:'HFO';
+  document.getElementById('fEng').value=e?e.engine:'Main Engine';
+  document.getElementById('fCons').value=e?e.consumption:'';
+  document.getElementById('fBunk').value=e?e.bunkered:'0';
+  document.getElementById('fRem').value=e?e.remaining:'';
+  document.getElementById('fBy').value=e?e.loggedBy:user.name;
+  document.getElementById('fRem2').value=e?e.remarks:'';
+  document.getElementById('mOverlay').classList.remove('hidden');
+}
+function closeModal(){document.getElementById('mOverlay').classList.add('hidden');}
+function saveEntry(){
+  const id=document.getElementById('eId').value;
+  if(!document.getElementById('fDate').value){showToast('Date required.','error');return;}
+  const entry={id:id||genId('F'),date:document.getElementById('fDate').value,type:document.getElementById('fFType').value,engine:document.getElementById('fEng').value,consumption:Number(document.getElementById('fCons').value),bunkered:Number(document.getElementById('fBunk').value),remaining:Number(document.getElementById('fRem').value),loggedBy:document.getElementById('fBy').value,remarks:document.getElementById('fRem2').value,createdAt:id?undefined:Date.now()};
+  if(id){Store.update('fuel',id,entry);showToast('Updated.','success');}else{Store.add('fuel',entry);showToast('Saved.','success');}
+  closeModal();renderAll();
+  AutoDraft.clear('fuel-oil');
+}
+function editEntry(id){const r=Store.get('fuel').find(r=>r.id===id);if(r)openModal(r);}
+function delEntry(id){confirmDialog('Delete this record?',()=>{Store.remove('fuel',id);renderAll();showToast('Deleted.','info');});}
+document.getElementById('mOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('mOverlay'))closeModal();});
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arrival Checklist</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<style>
+.cl-section{background:var(--panel);border:1px solid var(--border);border-radius:2px;margin-bottom:12px;overflow:hidden;position:relative;}
+.cl-section::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(212,145,58,.4),transparent);}
+.cl-section-head{background:rgba(212,145,58,.08);border-bottom:1px solid var(--border);padding:10px 16px;font-family:var(--f-head);font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-lt);}
+.cl-table{width:100%;border-collapse:collapse;}
+.cl-table th{font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);padding:8px 12px;border-bottom:1px solid var(--border);text-align:center;font-weight:400;}
+.cl-table th.th-item{text-align:left;}
+.cl-table td{padding:9px 12px;border-bottom:1px solid var(--border-sub);vertical-align:middle;}
+.cl-table tr:last-child td{border-bottom:none;}
+.cl-table tr:hover td{background:rgba(212,145,58,.03);}
+.item-num{font-family:var(--f-mono);font-size:11px;color:var(--amber);min-width:28px;display:inline-block;}
+.item-text{font-family:var(--f-body);font-size:14px;color:var(--text-bright);}
+.cl-check{display:flex;align-items:center;justify-content:center;}
+.cl-check input[type="checkbox"]{display:none;}
+.cl-check label{width:22px;height:22px;border:1px solid rgba(212,145,58,.35);border-radius:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .18s;background:rgba(8,9,11,.6);}
+.cl-check input:checked~label{background:var(--green);border-color:var(--green);box-shadow:0 0 8px rgba(58,170,106,.4);}
+.cl-check input:checked~label::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;}
+.cl-check.no input:checked~label{background:var(--red);border-color:var(--red);}
+.cl-check.no input:checked~label::after{content:'✗';}
+.cl-remarks{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(212,145,58,.15);outline:none;font-family:var(--f-body);font-size:13px;color:var(--text-bright);padding:3px 6px;}
+.cl-remarks:focus{border-bottom-color:var(--amber);}
+.cl-remarks::placeholder{color:rgba(90,100,116,.4);font-style:italic;}
+.progress-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--amber-dk),var(--green));border-radius:2px;transition:width .5s;}
+.action-bar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border-act);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;z-index:50;box-shadow:0 -4px 20px rgba(0,0,0,.5);}
+.sig-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.sig-box{background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:14px;}
+.sig-lbl{font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;}
+.sig-inp{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(212,145,58,.2);outline:none;font-family:var(--f-body);font-size:13px;color:var(--text-bright);padding:4px 2px;}
+.sig-inp:focus{border-bottom-color:var(--amber);}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="topbar">
+      <div class="topbar-left"><div class="topbar-title">Arrival Checklist</div><span class="topbar-badge">Engine Dept · Rev. 6 Mar 2024</span></div>
+      <div class="topbar-right"><span id="clock"></span></div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:20px 24px;">
+
+      <!-- Header -->
+      <div class="cl-section" style="margin-bottom:16px;">
+        <div class="cl-section-head">Vessel & Voyage Details</div>
+        <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;">
+          <div class="form-group"><label class="f-label">Vessel Name</label><input type="text" class="f-ctrl" id="aVessel" placeholder="M.V. ..."></div>
+          <div class="form-group"><label class="f-label">Voyage No.</label><input type="text" class="f-ctrl" id="aVoyage" placeholder="—"></div>
+          <div class="form-group"><label class="f-label">Port of Call / Destination</label><input type="text" class="f-ctrl" id="aPort" placeholder="—"></div>
+          <div class="form-group"><label class="f-label">Time of 1-Hour Notice</label><input type="time" class="f-ctrl" id="aNotice"></div>
+          <div class="form-group"><label class="f-label">Date</label><input type="date" class="f-ctrl" id="aDate"></div>
+        </div>
+        <div style="padding:0 16px 12px;">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          <div style="font-family:var(--f-mono);font-size:9px;color:var(--text-dim);margin-top:5px;letter-spacing:.08em;">Completed: <span id="progressText" style="color:var(--amber-lt);">0 / 0</span></div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: ONE HOUR NOTICE -->
+      <div class="cl-section">
+        <div class="cl-section-head">One (1) Hour Notice</div>
+        <table class="cl-table"><thead><tr><th class="th-item" style="width:65%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+        <tbody id="s1"></tbody></table>
+      </div>
+
+      <!-- SECTION 2: STANDBY ENGINE -->
+      <div class="cl-section">
+        <div class="cl-section-head">Standby Engine</div>
+        <table class="cl-table"><thead><tr><th class="th-item" style="width:65%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+        <tbody id="s2"></tbody></table>
+      </div>
+
+      <!-- SECTION 3: FINISHED WITH ENGINE -->
+      <div class="cl-section">
+        <div class="cl-section-head">Finished with Engine</div>
+        <table class="cl-table"><thead><tr><th class="th-item" style="width:65%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+        <tbody id="s3"></tbody></table>
+      </div>
+
+      <!-- Remarks & Signatures -->
+      <div class="cl-section">
+        <div class="cl-section-head">Remarks & Signatures</div>
+        <div style="padding:16px;">
+          <div class="form-group mb16"><label class="f-label">Remarks</label><textarea class="f-ctrl" id="aRemarks" rows="3" placeholder="Enter remarks..."></textarea></div>
+          <div class="sig-row">
+            <div class="sig-box"><div class="sig-lbl">Date</div><input type="date" class="sig-inp" id="aSigDate"></div>
+            <div class="sig-box"><div class="sig-lbl">Sign by Duty Engineer</div><input type="text" class="sig-inp" id="aSigDuty" placeholder="Full name"></div>
+            <div class="sig-box"><div class="sig-lbl">Sign by Chief Engineer</div><input type="text" class="sig-inp" id="aSigChief" placeholder="Full name"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Records -->
+      <div class="cl-section" id="arrSavedPanel" style="width:100%;box-sizing:border-box;">
+        <div class="cl-section-head" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>📋 Saved Arrival Checklists</span>
+          <span id="arrSavedCount" style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);font-weight:400;letter-spacing:.1em;"></span>
+        </div>
+        <div id="arrSavedList" style="padding:12px 16px;width:100%;box-sizing:border-box;overflow-x:auto;"></div>
+      </div>
+
+    </div>
+
+    <div class="action-bar">
+      <div style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);">Arrival Checklist — Engine Department</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="resetAll()">Reset</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.print()">Print</button>
+        <button class="btn btn-primary btn-sm" onclick="saveChecklist()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const user = Auth.require();
+renderSidebar('arrival');
+startClock('clock');
+
+const SECTIONS = {
+  s1:[
+    'Call chief engineer, duty engineer, duty oiler, electrician & cadets',
+    'Start generators 1 and 2',
+    'Synchronize DG 1 and off-load S/G',
+    'Synchronize DG 2 and off-load T/G',
+    'Parallel load of DG 1 and 2',
+    'At 30 minutes for B/T power, switch on the breaker for B/T (MD 71 — Main Switchboard — Starters)',
+    'Close ME FO steam shut-off valve and ME FO steam tracing valve (MD 11 — Fuel Oil System)',
+    'Change over from FO to DO when the temperature is between 80–85°C. Control the Temperature and Viscosity.',
+    'Drain and fill up air starting reservoir (MD 59 — Start Air System)',
+    'Maintain air reservoir pressure',
+    'Ensure DO purifier starting (MD 08 — DO Purifier System)',
+    'Stop FO purifier and close all valves when ME fully stop rotating (MD 06 — HFO Separator 1)',
+    'Inform bridge changeover to DO',
+  ],
+  s2:[
+    'Respond to bridge order, change ME Status from At Sea to ECR S/B (MD 110 — Main Engine — Bridge Control acknowledged by MD 104 — Auto Chief - Main Engine Control)',
+    'Switch the sewage plant valve to sewage TK and close the overboard valve (MD 45 — Sewage Treatment Plant)',
+    'Start the aeration blower & switch the discharge pump to auto mode with the suction valve at chlorinated TK',
+    'Prepare EOSP (End of Sea Passage) Counters',
+    'Ask Bridge for time of EOSP',
+    'Fill out EOSP Log',
+  ],
+  s3:[
+    'Call the bridge to take the control, transfer responsibility from Bridge to Engine Ctr. R (MD 110 — Main Engine — Bridge Control acknowledged by MD 104 — Auto Chief - Main Engine Control)',
+    'Change ME Status from ECR S/B to Finished with Engine',
+    'Off-load and stop DG 2 (MD 143 — Main Switchboard — Diesel Gen. 2)',
+    'Stop FO supply pump and circulation pump (MD 11 — Fuel Oil System)',
+    'Put ME Local Control to LOCAL (MD 18 — ME Maneuvering System)',
+    'Open indicator cocks (MD 21 — MD 25)',
+    'Engage turning gear (MD 20 — ME Local Control)',
+    'Start turning gear',
+    'Turn the lubricator 60 times (Not in simulator)',
+    'Open scavenging drain valves (MD 13 — ME Turbocharger System)',
+    'After 15 minutes, stop turning gear',
+    'Stop LO pump and Camshaft LO pump (MD 12 — ME Lubrication Oil System)',
+    'Ensure boiler combustion is on',
+    'Maintain stand-still heating of ME (HTFW)',
+    'Maintain all cooling/heating systems in function (HTFW, LTFW, SW)',
+  ]
+};
+
+// ── Init: use persisted working date or today ──
+const _arrWorkingDate = localStorage.getItem('elb_arrival_workingDate');
+const _arrInitDate = _arrWorkingDate || todayISO();
+document.getElementById('aDate').value = _arrInitDate;
+document.getElementById('aSigDate').value = _arrInitDate;
+document.getElementById('aVessel').value = VESSEL_NAME;
+
+function renderSections() {
+  Object.entries(SECTIONS).forEach(([secId, items]) => {
+    const tbody = document.getElementById(secId); if (!tbody) return;
+    tbody.innerHTML = items.map((item, idx) => `<tr>
+      <td><span class="item-num">${idx+1}.</span> <span class="item-text">${item}</span></td>
+      <td><div class="cl-check"><input type="checkbox" id="${secId}_y_${idx}" onchange="onCheck('${secId}','${idx}','y')"><label for="${secId}_y_${idx}"></label></div></td>
+      <td><div class="cl-check no"><input type="checkbox" id="${secId}_n_${idx}" onchange="onCheck('${secId}','${idx}','n')"><label for="${secId}_n_${idx}"></label></div></td>
+      <td><input type="text" class="cl-remarks" id="${secId}_r_${idx}" placeholder="Remarks..."></td>
+    </tr>`).join('');
+  });
+  loadSaved();
+  updateProgress();
+}
+
+function onCheck(sec, idx, type) {
+  const y = document.getElementById(`${sec}_y_${idx}`), n = document.getElementById(`${sec}_n_${idx}`);
+  if (type === 'y' && y.checked) n.checked = false;
+  if (type === 'n' && n.checked) y.checked = false;
+  updateProgress();
+}
+
+function updateProgress() {
+  let total = 0, done = 0;
+  Object.entries(SECTIONS).forEach(([s, items]) => {
+    items.forEach((_, i) => {
+      total++;
+      const y = document.getElementById(`${s}_y_${i}`), n = document.getElementById(`${s}_n_${i}`);
+      if (y?.checked || n?.checked) done++;
+    });
+  });
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${done} / ${total}`;
+}
+
+// ── Save ───────────────────────────────────────
+function saveChecklist() {
+  const date = document.getElementById('aDate').value;
+  if (!date) { showToast('Please select a date first.', 'error'); return; }
+
+  let total = 0, done = 0;
+  const sections = {};
+  Object.entries(SECTIONS).forEach(([s, items]) => {
+    sections[s] = items.map((_, i) => {
+      total++;
+      const y = document.getElementById(`${s}_y_${i}`)?.checked || false;
+      const n = document.getElementById(`${s}_n_${i}`)?.checked || false;
+      const r = document.getElementById(`${s}_r_${i}`)?.value || '';
+      if (y || n) done++;
+      return { y, n, r };
+    });
+  });
+
+  const data = {
+    vessel:   document.getElementById('aVessel').value,
+    voyage:   document.getElementById('aVoyage').value,
+    port:     document.getElementById('aPort').value,
+    notice:   document.getElementById('aNotice').value,
+    date,
+    remarks:  document.getElementById('aRemarks').value,
+    sigDate:  document.getElementById('aSigDate').value,
+    sigDuty:  document.getElementById('aSigDuty').value,
+    sigChief: document.getElementById('aSigChief').value,
+    sections,
+    completed: done,
+    total,
+    savedAt: Date.now()
+  };
+
+  localStorage.setItem('elb_arrival_' + date, JSON.stringify(data));
+  showToast('Arrival checklist saved for ' + fmtDate(date) + '.', 'success');
+  AutoDraft.clear('arrival');
+  clearFormFields();
+  renderSavedRecords();
+}
+
+// ── Clear fields & advance date by 1 day ──────
+function clearFormFields() {
+  const currentDate = document.getElementById('aDate').value;
+  // Clear all checklist items
+  Object.entries(SECTIONS).forEach(([s, items]) => {
+    items.forEach((_, i) => {
+      const y = document.getElementById(`${s}_y_${i}`);
+      const n = document.getElementById(`${s}_n_${i}`);
+      const r = document.getElementById(`${s}_r_${i}`);
+      if (y) y.checked = false;
+      if (n) n.checked = false;
+      if (r) r.value = '';
+    });
+  });
+  // Clear text fields
+  ['aVoyage','aPort','aNotice','aRemarks','aSigDuty','aSigChief'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  // Advance date
+  const dateEl = document.getElementById('aDate');
+  const sigDateEl = document.getElementById('aSigDate');
+  if (currentDate) {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + 1);
+    const next = d.toISOString().slice(0, 10);
+    dateEl.value = next;
+    if (sigDateEl) sigDateEl.value = next;
+  } else {
+    dateEl.value = todayISO();
+    if (sigDateEl) sigDateEl.value = todayISO();
+  }
+  document.getElementById('aVessel').value = VESSEL_NAME;
+  // Persist advanced date so tab-switching keeps form empty
+  localStorage.setItem('elb_arrival_workingDate', dateEl.value);
+  updateProgress();
+}
+
+// ── Reset button ───────────────────────────────
+function resetAll() {
+  confirmDialog('Reset all checkboxes and remarks? This will not delete saved data.', () => {
+    clearFormFields();
+    showToast('Checklist reset.', 'info');
+  });
+}
+
+// ── Load saved data for selected date ─────────
+function loadSaved() {
+  const date = document.getElementById('aDate').value || todayISO();
+  const raw = localStorage.getItem('elb_arrival_' + date);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    ['aVessel','aVoyage','aPort','aNotice','aRemarks','aSigDate','aSigDuty','aSigChief'].forEach(id => {
+      const el = document.getElementById(id);
+      const key = id.replace(/^a/, '').charAt(0).toLowerCase() + id.replace(/^a/, '').slice(1).toLowerCase();
+      // map field ids to data keys
+      const keyMap = { avessel:'vessel', avoyage:'voyage', aport:'port', anotice:'notice', aremarks:'remarks', asigdate:'sigDate', asigduty:'sigDuty', asigchief:'sigChief' };
+      const dataKey = keyMap[id.toLowerCase()];
+      if (el && dataKey && data[dataKey]) el.value = data[dataKey];
+    });
+    Object.entries(data.sections || {}).forEach(([s, items]) => {
+      items.forEach((item, i) => {
+        const y = document.getElementById(`${s}_y_${i}`);
+        const n = document.getElementById(`${s}_n_${i}`);
+        const r = document.getElementById(`${s}_r_${i}`);
+        if (y) y.checked = item.y;
+        if (n) n.checked = item.n;
+        if (r) r.value = item.r || '';
+      });
+    });
+    updateProgress();
+  } catch(e) { /* silent */ }
+}
+
+// ── Load a record from the saved table ────────
+function loadRecord(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    const keyMap = { avessel:'vessel', avoyage:'voyage', aport:'port', anotice:'notice', aremarks:'remarks', asigdate:'sigDate', asigduty:'sigDuty', asigchief:'sigChief' };
+    ['aVessel','aVoyage','aPort','aNotice','aRemarks','aSigDate','aSigDuty','aSigChief'].forEach(id => {
+      const el = document.getElementById(id);
+      const dataKey = keyMap[id.toLowerCase()];
+      if (el && dataKey && data[dataKey]) el.value = data[dataKey];
+    });
+    document.getElementById('aDate').value = data.date || todayISO();
+    Object.entries(data.sections || {}).forEach(([s, items]) => {
+      items.forEach((item, i) => {
+        const y = document.getElementById(`${s}_y_${i}`);
+        const n = document.getElementById(`${s}_n_${i}`);
+        const r = document.getElementById(`${s}_r_${i}`);
+        if (y) y.checked = item.y;
+        if (n) n.checked = item.n;
+        if (r) r.value = item.r || '';
+      });
+    });
+    updateProgress();
+    document.querySelector('.main-content div[style*="overflow-y"]').scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('Record loaded for ' + fmtDate(data.date) + '.', 'info');
+  } catch(e) { showToast('Could not load record.', 'error'); }
+}
+
+// ── Delete a saved record ──────────────────────
+function deleteRecord(key) {
+  confirmDialog('Delete this arrival checklist? This cannot be undone.', () => {
+    localStorage.removeItem(key);
+    renderSavedRecords();
+    showToast('Record deleted.', 'info');
+  });
+}
+
+// ── Render saved records table ─────────────────
+function renderSavedRecords() {
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('elb_arrival_') && k !== 'elb_arrival_workingDate').sort().reverse();
+  const count = document.getElementById('arrSavedCount');
+  const list  = document.getElementById('arrSavedList');
+  if (count) count.textContent = keys.length + ' record' + (keys.length !== 1 ? 's' : '');
+  if (!list) return;
+  if (!keys.length) {
+    list.innerHTML = `<div style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);font-style:italic;padding:8px 0;">No saved arrival checklists yet. Fill in the form above and click Save.</div>`;
+    return;
+  }
+  list.innerHTML = `<table class="tbl" style="width:100%;table-layout:fixed;">
+    <colgroup>
+      <col style="width:14%"><col style="width:16%"><col style="width:16%"><col style="width:20%"><col style="width:18%"><col style="width:16%">
+    </colgroup>
+    <thead><tr>
+      <th>Date</th><th>Port</th><th>Completed</th><th>Saved At</th><th>Duty Engineer</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${keys.map(key => {
+      try {
+        const d = JSON.parse(localStorage.getItem(key));
+        const pct = d.total ? Math.round((d.completed/d.total)*100) : 0;
+        const savedAt = d.savedAt ? fmtDT(d.savedAt) : '—';
+        return `<tr>
+          <td><span style="font-family:var(--f-mono);color:var(--amber-lt);">${fmtDate(d.date)}</span></td>
+          <td style="font-family:var(--f-body);font-size:12px;">${d.port || '—'}</td>
+          <td>
+            <span style="font-family:var(--f-mono);font-size:11px;">${d.completed||0} / ${d.total||0}</span>
+            <span style="font-family:var(--f-mono);font-size:10px;color:${pct===100?'var(--green)':'var(--amber)'};margin-left:6px;">(${pct}%)</span>
+          </td>
+          <td style="font-family:var(--f-mono);font-size:11px;color:var(--text-dim);">${savedAt}</td>
+          <td style="font-family:var(--f-body);font-size:13px;">${d.sigDuty || '—'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-secondary btn-sm" onclick="loadRecord('${key}')" style="padding:3px 8px;font-size:10px;">Load</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRecord('${key}')" style="padding:3px 8px;font-size:10px;margin-left:4px;">Del</button>
+          </td>
+        </tr>`;
+      } catch(e) { return ''; }
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Date change: persist & reload ─────────────
+document.getElementById('aDate').addEventListener('change', () => {
+  localStorage.setItem('elb_arrival_workingDate', document.getElementById('aDate').value);
+  const sigDateEl = document.getElementById('aSigDate');
+  if (sigDateEl) sigDateEl.value = document.getElementById('aDate').value;
+  Object.entries(SECTIONS).forEach(([s, items]) => {
+    items.forEach((_, i) => {
+      const y = document.getElementById(`${s}_y_${i}`);
+      const n = document.getElementById(`${s}_n_${i}`);
+      const r = document.getElementById(`${s}_r_${i}`);
+      if (y) y.checked = false;
+      if (n) n.checked = false;
+      if (r) r.value = '';
+    });
+  });
+  loadSaved();
+  updateProgress();
+});
+
+renderSections();
+renderSavedRecords();
+AutoDraft.init('arrival');
+</script>
+<!-- ── Arrival Watch Popup ────────────────────────────────── -->
+<div class="modal-overlay hidden" id="watchModal" style="z-index:200;">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <div class="modal-title">⚓ Arrival Period (0400H – 0600H)</div>
+      <button class="modal-close" onclick="closeWatchModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);margin-bottom:16px;font-style:italic;">
+        Arrival period is active. Please enter the Duty Engineer on watch.
+      </p>
+      <div class="form-group mb12">
+        <label class="f-label">Duty Engineer (Sign by Duty Engineer)</label>
+        <input type="text" class="f-ctrl" id="wDutyEngineer" placeholder="Full name">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" onclick="closeWatchModal()">Skip</button>
+      <button class="btn btn-primary btn-sm" onclick="applyWatchPersonnel()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Apply to Form
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+// ── Arrival Watch Popup (0400H–0600H) ─────────────────────────────
+function _arrSlotsEmpty() {
+  const el = document.getElementById('aSigDuty');
+  return !el || !el.value.trim();
+}
+function _inArrWindow() {
+  const h = new Date().getHours();
+  return h >= 4 && h < 6;
+}
+function openWatchModal() {
+  document.getElementById('wDutyEngineer').value = '';
+  document.getElementById('watchModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('wDutyEngineer').focus(), 120);
+}
+function closeWatchModal() {
+  document.getElementById('watchModal').classList.add('hidden');
+}
+function applyWatchPersonnel() {
+  const name = document.getElementById('wDutyEngineer').value.trim();
+  if (name) {
+    const el = document.getElementById('aSigDuty');
+    if (el) el.value = name;
+    showToast('Duty Engineer applied to form.', 'success');
+  }
+  closeWatchModal();
+}
+function _checkWatchTime() {
+  if (!document.getElementById('watchModal').classList.contains('hidden')) return;
+  if (_inArrWindow() && _arrSlotsEmpty()) openWatchModal();
+}
+setTimeout(_checkWatchTime, 1000);
+setInterval(_checkWatchTime, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') setTimeout(_checkWatchTime, 500);
+});
+document.getElementById('watchModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('watchModal')) closeWatchModal();
+});
+</script>
+<style>@media print{.sidebar,.topbar,.action-bar{display:none!important;}.main-content{width:100%!important;}body{background:white!important;color:black!important;}.cl-section{border:1px solid #ccc!important;background:white!important;}.cl-section-head{background:#f0f0f0!important;color:#000!important;}.cl-table th,.cl-table td{color:#000!important;border-color:#ccc!important;}.item-text{color:#000!important;}}</style>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

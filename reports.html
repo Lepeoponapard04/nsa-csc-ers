@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<style>
+@media print{.sidebar,.topbar,.no-print{display:none!important;}.main-content{width:100%!important;}.page-body{padding:0!important;}.panel{border:none!important;background:white!important;color:black!important;}#prevPanel{display:block!important;}.ptbl{width:100%;border-collapse:collapse;font-size:10px;}.ptbl th,.ptbl td{border:1px solid #ccc;padding:4px 6px;text-align:left;}.ptbl th{background:#f0f0f0;font-weight:bold;}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left"><div class="topbar-title">Reports & Export</div></div>
+      <div class="topbar-right"><span id="clock"></span></div>
+    </div>
+    <div class="page-body">
+      <div class="g2 mb16">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Engine Room Log Report</div></div>
+          <div class="panel-body">
+            <div class="form-row fr2 mb12">
+              <div class="form-group"><label class="f-label">From</label><input type="date" class="f-ctrl" id="lFrom"></div>
+              <div class="form-group"><label class="f-label">To</label><input type="date" class="f-ctrl" id="lTo"></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="printRpt('log')" style="flex:1;font-size:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print / PDF</button>
+              <button class="btn btn-secondary" onclick="exportCSV('logs')" style="flex:1;font-size:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Fuel & Oil Report</div></div>
+          <div class="panel-body">
+            <div class="form-row fr2 mb12">
+              <div class="form-group"><label class="f-label">From</label><input type="date" class="f-ctrl" id="fFrom"></div>
+              <div class="form-group"><label class="f-label">To</label><input type="date" class="f-ctrl" id="fTo"></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="printRpt('fuel')" style="flex:1;font-size:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print / PDF</button>
+              <button class="btn btn-secondary" onclick="exportCSV('fuel')" style="flex:1;font-size:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Maintenance Report</div></div>
+          <div class="panel-body">
+            <div class="form-row fr2 mb12">
+              <div class="form-group"><label class="f-label">Status</label><select class="f-ctrl" id="mStat"><option value="">All</option><option>Pending</option><option>In Progress</option><option>Completed</option></select></div>
+              <div class="form-group"><label class="f-label">Priority</label><select class="f-ctrl" id="mPri"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="printRpt('maint')" style="flex:1;font-size:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print / PDF</button>
+              <button class="btn btn-secondary" onclick="exportCSV('maintenance')" style="flex:1;font-size:12px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Data Management</div></div>
+          <div class="panel-body">
+            <p style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);font-style:italic;margin-bottom:12px;">Backup all data or restore from a previous backup file.</p>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <button class="btn btn-secondary" onclick="backupAll()" style="flex:1;font-size:12px;">⬇ Backup All</button>
+              <button class="btn btn-secondary" onclick="document.getElementById('rFile').click()" style="flex:1;font-size:12px;">⬆ Restore</button>
+              <input type="file" id="rFile" accept=".json" style="display:none;" onchange="restoreAll(event)">
+            </div>
+            <div class="divider"></div>
+            <button class="btn btn-danger" onclick="clearAll()" style="width:100%;font-size:12px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Clear All Data (Full Reset)</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel hidden" id="prevPanel">
+        <div class="panel-head no-print"><div class="panel-title">Report Preview</div><button class="btn btn-primary btn-sm" onclick="window.print()">Print</button></div>
+        <div class="panel-body" id="prevBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const user=Auth.require(); renderSidebar('reports'); startClock('clock');
+function getLogs(){let d=Store.get('logs');const f=document.getElementById('lFrom').value,t=document.getElementById('lTo').value;if(f)d=d.filter(r=>r.date>=f);if(t)d=d.filter(r=>r.date<=t);return d;}
+function getFuel(){let d=Store.get('fuel');const f=document.getElementById('fFrom').value,t=document.getElementById('fTo').value;if(f)d=d.filter(r=>r.date>=f);if(t)d=d.filter(r=>r.date<=t);return d;}
+function getMaint(){let d=Store.get('maintenance');const s=document.getElementById('mStat').value,p=document.getElementById('mPri').value;if(s)d=d.filter(r=>r.status===s);if(p)d=d.filter(r=>r.priority===p);return d;}
+function printRpt(type){
+  const panel=document.getElementById('prevPanel'),body=document.getElementById('prevBody');
+  const now=fmtDT();let html='';
+  if(type==='log'){
+    const d=getLogs();
+    html=`<div style="margin-bottom:16px;font-family:var(--f-head);font-size:18px;color:var(--amber-lt);letter-spacing:.1em;">ENGINE ROOM LOG REPORT<br><span style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);font-weight:400;">Vessel: ${VESSEL_NAME} &nbsp;|&nbsp; Generated: ${now} &nbsp;|&nbsp; By: ${user.name} &nbsp;|&nbsp; Records: ${d.length}</span></div>
+    <table class="tbl ptbl"><thead><tr><th>Date</th><th>Watch</th><th>RPM</th><th>Speed</th><th>Fuel Press.</th><th>LO Inlet</th><th>FW Post.On</th><th>TC In1</th><th>SW In</th><th>Scav.Sur</th><th>DG1 kW</th><th>DG2 kW</th><th>OOW</th><th>Remarks</th></tr></thead>
+    <tbody>${d.map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${r.watch}</td><td>${val(r.rpm)}</td><td>${val(r.speed)}</td><td>${val(r.fuelpressboil)}</td><td>${val(r.loinlet)}</td><td>${val(r.fwposton)}</td><td>${val(r.tcin1)}</td><td>${val(r.swin)}</td><td>${val(r.scavsur)}</td><td>${val(r.dg1kw)}</td><td>${val(r.dg2kw)}</td><td>${val(r.oow)}</td><td>${val(r.remarks)}</td></tr>`).join('')}</tbody></table>`;
+  }else if(type==='fuel'){
+    const d=getFuel(),t=d.filter(f=>f.type==='HFO').reduce((s,f)=>s+Number(f.consumption),0).toFixed(2);
+    html=`<div style="margin-bottom:16px;font-family:var(--f-head);font-size:18px;color:var(--amber-lt);letter-spacing:.1em;">FUEL & OIL CONSUMPTION REPORT<br><span style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);font-weight:400;">Vessel: ${VESSEL_NAME} &nbsp;|&nbsp; Generated: ${now} &nbsp;|&nbsp; Total HFO: ${t} MT</span></div>
+    <table class="tbl ptbl"><thead><tr><th>Date</th><th>Type</th><th>Engine</th><th>Consumed (MT)</th><th>Bunkered (MT)</th><th>Remaining (MT)</th><th>Logged By</th><th>Remarks</th></tr></thead>
+    <tbody>${d.map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${r.type}</td><td>${r.engine||'—'}</td><td>${r.consumption}</td><td>${r.bunkered||0}</td><td>${r.remaining}</td><td>${r.loggedBy||'—'}</td><td>${r.remarks||'—'}</td></tr>`).join('')}</tbody></table>`;
+  }else{
+    const d=getMaint();
+    html=`<div style="margin-bottom:16px;font-family:var(--f-head);font-size:18px;color:var(--amber-lt);letter-spacing:.1em;">MAINTENANCE & REPAIR REPORT<br><span style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);font-weight:400;">Vessel: ${VESSEL_NAME} &nbsp;|&nbsp; Generated: ${now} &nbsp;|&nbsp; By: ${user.name}</span></div>
+    <table class="tbl ptbl"><thead><tr><th>Date</th><th>Equipment</th><th>Type</th><th>Priority</th><th>Status</th><th>Technician</th><th>Next Due</th><th>Description</th></tr></thead>
+    <tbody>${d.map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${r.equipment}</td><td>${r.type}</td><td>${r.priority}</td><td>${r.status}</td><td>${r.technician||'—'}</td><td>${r.nextDue?fmtDate(r.nextDue):'—'}</td><td>${r.description}</td></tr>`).join('')}</tbody></table>`;
+  }
+  body.innerHTML=html; panel.classList.remove('hidden'); panel.scrollIntoView({behavior:'smooth'}); setTimeout(()=>window.print(),400);
+}
+function exportCSV(key){
+  let data=key==='logs'?getLogs():key==='fuel'?getFuel():getMaint();
+  if(!data.length){showToast('No data.','info');return;}
+  const keys=Object.keys(data[0]).filter(k=>k!=='createdAt'&&k!=='id');
+  const csv=[keys.join(','),...data.map(r=>keys.map(k=>JSON.stringify(r[k]??'')).join(','))].join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`enginelog-${key}-${todayISO()}.csv`; a.click();
+  showToast('CSV exported.','success');
+}
+function backupAll(){
+  const b={version:'3.0',exportedAt:new Date().toISOString(),vessel:VESSEL_NAME,logs:Store.get('logs'),fuel:Store.get('fuel'),maintenance:Store.get('maintenance')};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'})); a.download=`enginelog-backup-${todayISO()}.json`; a.click();
+  showToast('Backup saved.','success');
+}
+function restoreAll(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(!d.logs||!d.fuel||!d.maintenance) throw new Error('Invalid');
+      confirmDialog('This will REPLACE all current data with the backup. Continue?',()=>{
+        Store.set('logs',d.logs); Store.set('fuel',d.fuel); Store.set('maintenance',d.maintenance);
+        showToast('Data restored.','success');
+      });
+    }catch{showToast('Invalid backup file.','error');}
+  }; r.readAsText(file);
+}
+function clearAll(){
+  confirmDialog('This will permanently delete ALL log entries, fuel records, and maintenance records. Are you absolutely sure?',()=>{
+    localStorage.removeItem('elb_logs'); localStorage.removeItem('elb_fuel'); localStorage.removeItem('elb_maintenance'); localStorage.removeItem('elb_seeded');
+    showToast('All data cleared. Reloading...','info');
+    setTimeout(()=>location.reload(),1200);
+  });
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

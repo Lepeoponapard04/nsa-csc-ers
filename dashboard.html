@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engine Dashboard</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="http://localhost:3001/inject.js"></script>
+<style>
+.gauge-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.gauge-card{background:var(--surface2);border:1px solid var(--border);border-radius:4px;
+  padding:8px 6px 6px;text-align:center;position:relative;overflow:hidden;
+  transition:border-color .25s,transform .2s;animation:panelIn .4s ease both;
+  display:flex;flex-direction:column;align-items:center;}
+.gauge-card:hover{border-color:var(--border-act);transform:translateY(-2px);}
+.gauge-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold-glow),transparent);}
+.g-label{font-family:var(--f-mono);font-size:7.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;white-space:nowrap;}
+.g-nodata{font-family:var(--f-mono);font-size:9px;color:var(--text-dim);
+  margin-top:40px;letter-spacing:.12em;}
+
+.dr-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.dr-card{background:var(--surface2);border:1px solid var(--border);border-radius:4px;
+  padding:8px 6px 6px;text-align:center;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;}
+.dr-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(74,157,224,0.3),transparent);}
+.dr-label{font-family:var(--f-mono);font-size:7.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;white-space:nowrap;}
+
+.row-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.row-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.sync-banner{display:none;position:fixed;top:calc(var(--topbar-h)+8px);right:16px;
+  background:var(--surface2);border:1px solid var(--gold);border-radius:4px;
+  padding:6px 14px;font-family:var(--f-mono);font-size:10px;color:var(--gold);
+  letter-spacing:.12em;z-index:999;animation:fadeIn .3s ease;}
+.cons-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.cons-card{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:12px 14px;}
+.cons-label{font-family:var(--f-mono);font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-dim);margin-bottom:4px;}
+.cons-val{font-family:var(--f-head);font-size:22px;font-weight:500;color:var(--gold-lt);}
+.cons-unit{font-family:var(--f-mono);font-size:9px;color:var(--text-dim);}
+</style>
+</head>
+<body>
+<div class="sync-banner" id="syncBanner">↻ DATA UPDATED</div>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Engine Dashboard</div>
+        <span class="topbar-badge" id="tbVessel">—</span>
+      </div>
+      <div class="topbar-right">
+        <span class="live-indicator"><span class="live-dot"></span>Synced to Log</span>
+        <span id="clock"></span>
+      </div>
+    </div>
+
+    <div class="page-body" style="overflow-y:auto;height:calc(100vh - var(--topbar-h));padding:16px 18px;">
+
+      <!-- ROW 1 -->
+      <div class="row-label">⚙️ &nbsp;Revolutions &amp; Engine Controls</div>
+      <div class="gauge-row">
+        <div class="gauge-card"><div class="g-label">ME RPM</div>
+          <svg id="G_rpm"    viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">E.R. Temp</div>
+          <svg id="G_ertemp" viewBox="0 0 80 168" style="height:150px;width:auto;"></svg></div>
+        <div class="gauge-card"><div class="g-label">Sea Temp</div>
+          <svg id="G_seatemp" viewBox="0 0 80 168" style="height:150px;width:auto;"></svg></div>
+        <div class="gauge-card"><div class="g-label">Fuel Press. bef.</div>
+          <svg id="G_fpbef"  viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">Fuel Press. aft.</div>
+          <svg id="G_fpaft"  viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+      </div>
+
+      <!-- ROW 2 -->
+      <div class="row-label">🛢️ &nbsp;Engine Pressures &amp; Lubrication</div>
+      <div class="gauge-row">
+        <div class="gauge-card"><div class="g-label">LO Inlet</div>
+          <svg id="G_loin"   viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">LO Outlet</div>
+          <svg id="G_loout"  viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">Scavenge Press.</div>
+          <svg id="G_scavp"  viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">Scavenge Temp.</div>
+          <svg id="G_scavt"  viewBox="0 0 80 168" style="height:150px;width:auto;"></svg></div>
+        <div class="gauge-card"><div class="g-label">Start Air Press.</div>
+          <svg id="G_stair"  viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+      </div>
+
+      <!-- ROW 3 -->
+      <div class="row-label">🌀 &nbsp;Turbochargers &amp; S.W. Cooling</div>
+      <div class="gauge-row">
+        <div class="gauge-card"><div class="g-label">TC 1 RPM</div>
+          <svg id="G_tc1"   viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">TC 2 RPM</div>
+          <svg id="G_tc2"   viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">TC 3 RPM</div>
+          <svg id="G_tc3"   viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="gauge-card"><div class="g-label">TC CW Inlet</div>
+          <svg id="G_tccw"  viewBox="0 0 80 168" style="height:150px;width:auto;"></svg></div>
+        <div class="gauge-card"><div class="g-label">S.W. Cooling In</div>
+          <svg id="G_swcl"  viewBox="0 0 80 168" style="height:150px;width:auto;"></svg></div>
+      </div>
+
+      <!-- ROW 4 -->
+      <div class="row-label">📦 &nbsp;Tank Levels &amp; Ship Speed</div>
+      <div class="dr-row">
+        <div class="dr-card"><div class="dr-label">Ship Speed</div>
+          <svg id="G_speed"  viewBox="0 0 200 155" style="width:100%;max-height:155px;"></svg></div>
+        <div class="dr-card"><div class="dr-label">FO Service Tank</div>
+          <svg id="G_foserv" viewBox="0 0 105 168" style="height:150px;width:auto;"></svg></div>
+        <div class="dr-card"><div class="dr-label">FO Sett. Tank</div>
+          <svg id="G_fothst" viewBox="0 0 105 168" style="height:150px;width:auto;"></svg></div>
+        <div class="dr-card"><div class="dr-label">ME Sump (bef.)</div>
+          <svg id="G_smplv"  viewBox="0 0 105 168" style="height:150px;width:auto;"></svg></div>
+        <div class="dr-card"><div class="dr-label">FW Cooling</div>
+          <svg id="G_fwclg"  viewBox="0 0 105 168" style="height:150px;width:auto;"></svg></div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="g4 mb16" id="stat-cards"></div>
+
+      <!-- CONSUMPTION SUMMARY -->
+      <div class="row-label">📋 &nbsp;Supplementary Readings — Latest Entry</div>
+      <div class="cons-grid mb16" id="cons-cards"></div>
+
+      <!-- CHARTS -->
+      <div class="g2 mb16">
+        <div class="panel"><div class="panel-head"><div class="panel-title">ME RPM Trend</div></div>
+          <div class="panel-body"><canvas id="cRpm" height="160"></canvas></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-title">Fuel Press. bef. vs aft. (bar)</div></div>
+          <div class="panel-body"><canvas id="cFuel" height="160"></canvas></div></div>
+      </div>
+      <div class="g2 mb16">
+        <div class="panel"><div class="panel-head"><div class="panel-title">Scavenge Press. Trend (bar)</div></div>
+          <div class="panel-body"><canvas id="cScav" height="160"></canvas></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-title">LO Inlet Pressure &amp; TC 1 RPM</div></div>
+          <div class="panel-body"><canvas id="cLoTc" height="160"></canvas></div></div>
+      </div>
+
+      <!-- TABLES -->
+      <div class="g2 mb16" id="tables-section"></div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   ENGINE DASHBOARD v5 — FULLY SYNCED TO ENGINE ROOM LOG
+   ─────────────────────────────────────────────────────────────────
+   DATA SOURCE:  localStorage key "elb_logs"  (managed by Store)
+   SYNC TRIGGER: window.storage event  →  cross-tab instant update
+                 setInterval every 3 s  →  same-tab update after save
+
+   GAUGE TYPES matched to physical meaning:
+     Arc  gauge  → Pressure (bar, kg/cm²) · RPM · Speed (kn)
+     Thermo gauge→ Temperature (°C)
+     Level gauge → Tank fill quantity (% or sight-glass)
+
+   ANIMATION:
+     Each gauge animates smoothly FROM old value TO new logged value.
+     Only a ±0.05% cosmetic micro-jitter is applied — needles never
+     wander away from the real logged reading.
+══════════════════════════════════════════════════════════════════ */
+Auth.init();
+Auth.require();
+renderSidebar('dashboard');
+startClock('clock');
+document.getElementById('tbVessel').textContent = VESSEL_NAME;
+
+/* ─── geometry helpers ─────────────────────────────────────────── */
+const D2R = Math.PI/180;
+function cpt(cx,cy,r,deg){ return [cx+r*Math.sin(deg*D2R), cy-r*Math.cos(deg*D2R)]; }
+function sweepArc(cx,cy,r,a1,a2){
+  const d=((a2-a1)+360)%360; if(d<0.05) return '';
+  const [x1,y1]=cpt(cx,cy,r,a1),[x2,y2]=cpt(cx,cy,r,a2);
+  return `M${x1.toFixed(2)},${y1.toFixed(2)} A${r},${r} 0 ${d>180?1:0} 1 ${x2.toFixed(2)},${y2.toFixed(2)}`;
+}
+const GA=225, GS=270; // arc gauge: 225° = min, 225+270° = max
+function vdeg(v,lo,hi){ return GA + Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*GS; }
+
+/* ──────────────────────────────────────────────────────────────────
+   ARC GAUGE — Pressure / RPM / Speed
+   viewBox "0 0 200 155"  CX=100, CY=90
+────────────────────────────────────────────────────────────────── */
+function buildArc(id, cfg){
+  const {min,max,unit,zones,majStep,minDiv=4,accent='#e8c440',fmtLbl} = cfg;
+  const uid=id.replace(/\W/g,''), CX=100,CY=90, RF=80, RZ=72, RT=70, RL=54, RNT=63, RNB=10;
+  let defs='', body='';
+
+  defs += `<radialGradient id="fb${uid}" cx="38%" cy="32%" r="68%">
+    <stop offset="0%" stop-color="#0f1e35"/><stop offset="100%" stop-color="#060d1a"/></radialGradient>
+  <linearGradient id="nd${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#aa2200"/><stop offset="48%" stop-color="#ff5533"/><stop offset="100%" stop-color="#aa2200"/></linearGradient>
+  <filter id="ns${uid}"><feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.7"/></filter>`;
+
+  body += `<circle cx="${CX}" cy="${CY}" r="${RF+4}" fill="none" stroke="rgba(201,166,39,0.08)" stroke-width="8"/>`;
+  body += `<circle cx="${CX}" cy="${CY}" r="${RF}" fill="url(#fb${uid})" stroke="rgba(201,166,39,0.07)" stroke-width="1"/>`;
+  body += `<path d="${sweepArc(CX,CY,RZ,GA,GA+GS)}" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="10"/>`;
+
+  for(const z of zones){
+    const p=sweepArc(CX,CY,RZ,vdeg(z.from,min,max),vdeg(z.to,min,max));
+    if(p) body += `<path d="${p}" fill="none" stroke="${z.col}" stroke-width="10" stroke-linecap="butt" opacity="0.72"/>`;
+  }
+
+  const ms=majStep||(max-min)/5, ss=ms/minDiv;
+  for(let v=min; v<=max+ss*0.01; v+=ss){
+    const maj=(Math.round((v-min)*1e4)%Math.round(ms*1e4))<Math.round(ss*1e4)*0.5;
+    const dg=vdeg(v,min,max);
+    const [x1,y1]=cpt(CX,CY,RT,dg),[x2,y2]=cpt(CX,CY,maj?RT-11:RT-5,dg);
+    body += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"
+      stroke="${maj?'#607888':'#222f3a'}" stroke-width="${maj?1.6:0.8}" stroke-linecap="round"/>`;
+    if(maj){
+      const [lx,ly]=cpt(CX,CY,RL,dg);
+      const lbl=fmtLbl?fmtLbl(v):(v>=10000?(v/1000).toFixed(0)+'k':(v%1===0?v:parseFloat(v.toFixed(2))));
+      body += `<text x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" text-anchor="middle" dominant-baseline="middle"
+        fill="#4a6070" font-size="9" font-family="'JetBrains Mono',monospace">${lbl}</text>`;
+    }
+  }
+
+  body += `<text x="${CX}" y="${CY+28}" text-anchor="middle" fill="${accent}55"
+    font-size="8" font-family="'JetBrains Mono',monospace" letter-spacing="0.18em">${unit}</text>`;
+
+  // needle
+  body += `<g id="${uid}_ndl" transform="rotate(${GA},${CX},${CY})">
+    <polygon points="${CX},${CY-RNT} ${CX-2.6},${CY+RNB} ${CX+2.6},${CY+RNB}" fill="url(#nd${uid})" filter="url(#ns${uid})"/>
+    <polygon points="${CX},${CY-RNT} ${CX-1.1},${CY-22} ${CX+1.1},${CY-22}" fill="rgba(255,140,100,0.45)"/>
+    <circle cx="${CX}" cy="${CY}" r="9" fill="#0b1828" stroke="${accent}22" stroke-width="1.5"/>
+    <circle cx="${CX}" cy="${CY}" r="4" fill="#cc3311"/>
+    <circle cx="${CX-1.6}" cy="${CY-1.6}" r="1.4" fill="rgba(255,200,160,0.4)"/>
+  </g>`;
+
+  // digital readout + "NO DATA" fallback
+  body += `<text id="${uid}_val" x="${CX}" y="${CY+14}" text-anchor="middle"
+    fill="${accent}" font-size="16" font-family="'JetBrains Mono',monospace" font-weight="500" visibility="hidden">—</text>`;
+  body += `<text id="${uid}_nodata" x="${CX}" y="${CY+14}" text-anchor="middle"
+    fill="#2a3a4a" font-size="10" font-family="'JetBrains Mono',monospace">NO DATA</text>`;
+
+  const el=document.getElementById(id);
+  el.innerHTML=`<defs>${defs}</defs>${body}`;
+
+  let cur=null, jitter=0;
+  // Returns update function — call with real logged value (or null)
+  return function setVal(v){
+    const ndl=el.getElementById(uid+'_ndl');
+    const valEl=el.getElementById(uid+'_val');
+    const ndEl=el.getElementById(uid+'_nodata');
+    if(v===null||v===undefined||v===''){
+      ndl.setAttribute('transform',`rotate(${GA},${CX},${CY})`);
+      valEl.setAttribute('visibility','hidden');
+      ndEl.setAttribute('visibility','visible');
+      cur=null; return;
+    }
+    if(cur===null) cur=v; // snap on first real value
+    ndEl.setAttribute('visibility','hidden');
+    valEl.setAttribute('visibility','visible');
+    // animate toward logged value
+    cur += (v-cur)*0.14;
+    // tiny cosmetic jitter — ±0.03% of range max — so needle looks "live" not frozen
+    jitter = (Math.random()-0.5)*(max-min)*0.0003;
+    cur = Math.max(min,Math.min(max,cur+jitter));
+    ndl.setAttribute('transform',`rotate(${vdeg(cur,min,max).toFixed(3)},${CX},${CY})`);
+    valEl.textContent = cur>=10000?Math.round(cur).toLocaleString():cur>=100?Math.round(cur).toString():parseFloat(cur.toFixed(2)).toString();
+  };
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   THERMOMETER GAUGE — Temperature °C
+   viewBox "0 0 80 168"
+────────────────────────────────────────────────────────────────── */
+function buildThermo(id, cfg){
+  const {min,max,unit='°C',hotCol='#ff4422',coldCol='#3388ff',accent='#e8c440'}=cfg;
+  const uid=id.replace(/\W/g,'');
+  const TX=26,TY=14,TW=13,TH=108,BCX=40,BCY=142,BR=14;
+  let defs='',body='';
+
+  defs += `<linearGradient id="lq${uid}" x1="0%" y1="100%" x2="0%" y2="0%">
+    <stop offset="0%" stop-color="${coldCol}"/><stop offset="100%" stop-color="${hotCol}"/></linearGradient>
+  <clipPath id="tc${uid}"><rect x="${TX+1.5}" y="${TY}" width="${TW-3}" height="${TH}" rx="5"/></clipPath>`;
+
+  body += `<rect x="${TX-2}" y="${TY-2}" width="${TW+4}" height="${TH+4}" rx="9"
+    fill="rgba(140,180,255,0.05)" stroke="rgba(140,180,255,0.17)" stroke-width="1"/>`;
+  body += `<rect x="${TX+0.5}" y="${TY+0.5}" width="${TW-1}" height="${TH-1}" rx="6" fill="#060d1a"/>`;
+  body += `<rect x="${TX+2}" y="${TY+5}" width="3" height="${TH-10}" rx="1.5" fill="rgba(255,255,255,0.04)"/>`;
+  body += `<circle cx="${BCX}" cy="${BCY}" r="${BR+2}" fill="rgba(140,180,255,0.05)" stroke="rgba(140,180,255,0.17)" stroke-width="1"/>`;
+  body += `<circle cx="${BCX}" cy="${BCY}" r="${BR}" fill="#060d1a"/>`;
+  body += `<circle cx="${BCX}" cy="${BCY}" r="${BR-2.5}" fill="url(#lq${uid})" opacity="0.92"/>`;
+  body += `<rect id="${uid}_fill" clip-path="url(#tc${uid})" x="${TX+1.5}" y="${TY+TH}" width="${TW-3}" height="0" fill="url(#lq${uid})" opacity="0.88"/>`;
+
+  // scale marks
+  const SX=TX+TW+5;
+  for(let i=0;i<=8;i++){
+    const sy=(TY+TH*(1-i/8)).toFixed(1), isMaj=(i%2===0);
+    body += `<line x1="${SX}" y1="${sy}" x2="${SX+(isMaj?8:4)}" y2="${sy}" stroke="${isMaj?'#566878':'#243040'}" stroke-width="${isMaj?1.2:0.7}"/>`;
+    if(isMaj){
+      const lv=(min+(max-min)*i/8); const ls=lv%1===0?lv:lv.toFixed(1);
+      body += `<text x="${SX+11}" y="${sy}" dominant-baseline="middle" fill="#4a6070" font-size="7.5" font-family="'JetBrains Mono',monospace">${ls}</text>`;
+    }
+  }
+
+  body += `<text id="${uid}_val" x="${BCX}" y="${BCY+1}" text-anchor="middle" dominant-baseline="middle"
+    fill="rgba(255,255,255,0.85)" font-size="7.5" font-family="'JetBrains Mono',monospace" font-weight="500" visibility="hidden">—</text>`;
+  body += `<text id="${uid}_nodata" x="${BCX}" y="${BCY+1}" text-anchor="middle" dominant-baseline="middle"
+    fill="rgba(255,255,255,0.2)" font-size="6.5" font-family="'JetBrains Mono',monospace">N/A</text>`;
+  body += `<text x="${BCX}" y="163" text-anchor="middle" fill="${accent}55"
+    font-size="7.5" font-family="'JetBrains Mono',monospace" letter-spacing="0.12em">${unit}</text>`;
+
+  const el=document.getElementById(id);
+  el.innerHTML=`<defs>${defs}</defs>${body}`;
+
+  let cur=null;
+  return function setVal(v){
+    const ndEl=el.getElementById(uid+'_nodata'), valEl=el.getElementById(uid+'_val');
+    const fillEl=el.getElementById(uid+'_fill');
+    if(v===null||v===undefined||v===''){
+      fillEl.setAttribute('height','0'); valEl.setAttribute('visibility','hidden');
+      ndEl.setAttribute('visibility','visible'); cur=null; return;
+    }
+    if(cur===null) cur=v;
+    ndEl.setAttribute('visibility','hidden'); valEl.setAttribute('visibility','visible');
+    cur += (v-cur)*0.12 + (Math.random()-0.5)*(max-min)*0.0003;
+    cur=Math.max(min,Math.min(max,cur));
+    const norm=(cur-min)/(max-min), fh=Math.max(1,TH*norm);
+    fillEl.setAttribute('y',(TY+TH-fh).toFixed(2));
+    fillEl.setAttribute('height',(fh+4).toFixed(2));
+    valEl.textContent=cur.toFixed(1);
+  };
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   LEVEL / SIGHT-GLASS GAUGE — Tank fill
+   viewBox "0 0 105 168"
+────────────────────────────────────────────────────────────────── */
+function buildLevel(id, cfg){
+  const {min,max,unit='%',topCol='#4a9de0',botCol,accent='#e8c440',warnPct=20}=cfg;
+  const uid=id.replace(/\W/g,''); const bc=botCol||topCol;
+  const TX=12,TY=8,TW=60,TH=135,TR=4;
+  let defs='',body='';
+
+  defs += `<linearGradient id="lv${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="${topCol}" stop-opacity="0.82"/><stop offset="100%" stop-color="${bc}" stop-opacity="0.50"/></linearGradient>
+  <linearGradient id="lw${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#e05252" stop-opacity="0.82"/><stop offset="100%" stop-color="#881111" stop-opacity="0.50"/></linearGradient>
+  <clipPath id="lc${uid}"><rect x="${TX+1.5}" y="${TY+1.5}" width="${TW-3}" height="${TH-3}" rx="${TR-1}"/></clipPath>`;
+
+  body += `<rect x="${TX-2}" y="${TY-2}" width="${TW+4}" height="${TH+4}" rx="${TR+2}" fill="none" stroke="${topCol}18" stroke-width="4"/>`;
+  body += `<rect x="${TX}" y="${TY}" width="${TW}" height="${TH}" rx="${TR}" fill="#060d1a" stroke="rgba(150,190,220,0.17)" stroke-width="1.2"/>`;
+
+  for(const p of [25,50,75]){
+    const gy=(TY+TH*(1-p/100)).toFixed(1);
+    body += `<line x1="${TX+4}" y1="${gy}" x2="${TX+TW-4}" y2="${gy}" stroke="rgba(255,255,255,0.04)" stroke-width="0.8" stroke-dasharray="4,5"/>`;
+  }
+
+  body += `<rect id="${uid}_fill" clip-path="url(#lc${uid})" x="${TX+1.5}" y="${TY+TH}" width="${TW-3}" height="0" fill="url(#lv${uid})"/>`;
+  body += `<rect id="${uid}_fillw" clip-path="url(#lc${uid})" x="${TX+1.5}" y="${TY+TH}" width="${TW-3}" height="0" fill="url(#lw${uid})" opacity="0"/>`;
+  body += `<rect id="${uid}_surf" x="${TX+3}" y="${TY}" width="${TW-6}" height="2" rx="1" fill="rgba(255,255,255,0.18)" opacity="0"/>`;
+  body += `<rect x="${TX+4}" y="${TY+5}" width="3.5" height="${TH-10}" rx="1.5" fill="rgba(255,255,255,0.035)"/>`;
+
+  // corner bolts
+  for(const [bx,by] of [[TX+4,TY+6],[TX+TW-4,TY+6],[TX+4,TY+TH-6],[TX+TW-4,TY+TH-6]]){
+    body += `<circle cx="${bx}" cy="${by}" r="2.5" fill="#0e1c30" stroke="rgba(150,190,220,0.2)" stroke-width="0.8"/>`;
+    body += `<line x1="${bx-1}" y1="${by}" x2="${bx+1}" y2="${by}" stroke="rgba(150,190,220,0.17)" stroke-width="0.6"/>`;
+    body += `<line x1="${bx}" y1="${by-1}" x2="${bx}" y2="${by+1}" stroke="rgba(150,190,220,0.17)" stroke-width="0.6"/>`;
+  }
+
+  // scale (right)
+  const SX=TX+TW+5;
+  for(let p=0;p<=100;p+=25){
+    const sy=(TY+TH*(1-p/100)).toFixed(1);
+    body += `<line x1="${SX}" y1="${sy}" x2="${SX+7}" y2="${sy}" stroke="#4a6070" stroke-width="1"/>`;
+    body += `<text x="${SX+10}" y="${sy}" dominant-baseline="middle" fill="#4a6070" font-size="7" font-family="'JetBrains Mono',monospace">${p}%</text>`;
+  }
+
+  body += `<text id="${uid}_val" x="${TX+TW/2}" y="${TY+TH/2-8}" text-anchor="middle" dominant-baseline="middle"
+    fill="rgba(255,255,255,0.72)" font-size="12" font-family="'JetBrains Mono',monospace" font-weight="500" visibility="hidden">—</text>`;
+  body += `<text id="${uid}_pct" x="${TX+TW/2}" y="${TY+TH/2+8}" text-anchor="middle" dominant-baseline="middle"
+    fill="${topCol}88" font-size="8.5" font-family="'JetBrains Mono',monospace" visibility="hidden">0%</text>`;
+  body += `<text id="${uid}_nodata" x="${TX+TW/2}" y="${TY+TH/2}" text-anchor="middle" dominant-baseline="middle"
+    fill="rgba(255,255,255,0.15)" font-size="9" font-family="'JetBrains Mono',monospace">NO DATA</text>`;
+  body += `<text x="${TX+TW/2}" y="${TY+TH+14}" text-anchor="middle" fill="${accent}50"
+    font-size="7.5" font-family="'JetBrains Mono',monospace" letter-spacing="0.1em">${unit}</text>`;
+
+  const el=document.getElementById(id);
+  el.innerHTML=`<defs>${defs}</defs>${body}`;
+
+  let cur=null;
+  return function setVal(v){
+    const fillEl=el.getElementById(uid+'_fill'), fillwEl=el.getElementById(uid+'_fillw');
+    const surfEl=el.getElementById(uid+'_surf'), valEl=el.getElementById(uid+'_val');
+    const pctEl=el.getElementById(uid+'_pct'), ndEl=el.getElementById(uid+'_nodata');
+    if(v===null||v===undefined||v===''){
+      fillEl.setAttribute('height','0'); fillwEl.setAttribute('height','0');
+      surfEl.setAttribute('opacity','0'); valEl.setAttribute('visibility','hidden');
+      pctEl.setAttribute('visibility','hidden'); ndEl.setAttribute('visibility','visible');
+      cur=null; return;
+    }
+    if(cur===null) cur=v;
+    ndEl.setAttribute('visibility','hidden');
+    valEl.setAttribute('visibility','visible'); pctEl.setAttribute('visibility','visible');
+    cur += (v-cur)*0.10 + (Math.random()-0.5)*(max-min)*0.0002;
+    cur=Math.max(min,Math.min(max,cur));
+    const norm=Math.max(0,Math.min(1,(cur-min)/(max-min)));
+    const pct=Math.round(norm*100), fh=Math.max(1,(TH-3)*norm);
+    const fy=(TY+TH-1.5-fh).toFixed(2);
+    const isLow=pct<=warnPct;
+    fillEl.setAttribute('y',fy); fillEl.setAttribute('height',(fh+1).toFixed(2)); fillEl.setAttribute('opacity',isLow?'0':'1');
+    fillwEl.setAttribute('y',fy); fillwEl.setAttribute('height',(fh+1).toFixed(2)); fillwEl.setAttribute('opacity',isLow?'1':'0');
+    surfEl.setAttribute('y',fy); surfEl.setAttribute('opacity',norm>0.02?'1':'0');
+    valEl.textContent=cur>=100?Math.round(cur):parseFloat(cur.toFixed(1));
+    pctEl.textContent=pct+'%';
+    pctEl.setAttribute('fill',isLow?'#e05252aa':`${topCol}88`);
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   INSTANTIATE ALL GAUGES
+══════════════════════════════════════════════════════════════════ */
+
+// ROW 1 — Revolutions & Engine Controls
+const setRpm    = buildArc('G_rpm',{min:0,max:150,unit:'RPM',majStep:30,minDiv:3,zones:[{from:0,to:100,col:'#2ecc71'},{from:100,to:130,col:'#d4b030'},{from:130,to:150,col:'#e05252'}]});
+const setErTemp = buildThermo('G_ertemp',{min:15,max:55,coldCol:'#4488bb',hotCol:'#ff8822'});
+const setSeaTemp= buildThermo('G_seatemp',{min:10,max:35,coldCol:'#1155aa',hotCol:'#22aadd',accent:'#4a9de0'});
+const setFpBef  = buildArc('G_fpbef',{min:0,max:12,unit:'bar',majStep:3,minDiv:3,zones:[{from:0,to:2,col:'#e05252'},{from:2,to:9,col:'#2ecc71'},{from:9,to:11,col:'#d4b030'},{from:11,to:12,col:'#e05252'}]});
+const setFpAft  = buildArc('G_fpaft',{min:0,max:12,unit:'bar',majStep:3,minDiv:3,zones:[{from:0,to:2,col:'#e05252'},{from:2,to:9,col:'#2ecc71'},{from:9,to:11,col:'#d4b030'},{from:11,to:12,col:'#e05252'}]});
+
+// ROW 2 — Engine Pressures & Lubrication
+const setLoIn   = buildArc('G_loin', {min:0,max:8,unit:'kg/cm²',majStep:2,zones:[{from:0,to:1,col:'#e05252'},{from:1,to:5.5,col:'#2ecc71'},{from:5.5,to:7,col:'#d4b030'},{from:7,to:8,col:'#e05252'}]});
+const setLoOut  = buildArc('G_loout',{min:0,max:8,unit:'kg/cm²',majStep:2,zones:[{from:0,to:1,col:'#e05252'},{from:1,to:5,col:'#2ecc71'},{from:5,to:7,col:'#d4b030'},{from:7,to:8,col:'#e05252'}]});
+const setScavP  = buildArc('G_scavp',{min:0,max:3,unit:'bar',majStep:1,zones:[{from:0,to:0.4,col:'#e05252'},{from:0.4,to:2.2,col:'#2ecc71'},{from:2.2,to:2.8,col:'#d4b030'},{from:2.8,to:3,col:'#e05252'}]});
+const setScavT  = buildThermo('G_scavt',{min:20,max:70,coldCol:'#44aacc',hotCol:'#ff2200'});
+const setStAir  = buildArc('G_stair',{min:0,max:30,unit:'bar',majStep:10,zones:[{from:0,to:10,col:'#e05252'},{from:10,to:27,col:'#2ecc71'},{from:27,to:29,col:'#d4b030'},{from:29,to:30,col:'#e05252'}]});
+
+// ROW 3 — Turbochargers
+const tcZones=[{from:0,to:8000,col:'#4a9de0'},{from:8000,to:20000,col:'#2ecc71'},{from:20000,to:24000,col:'#d4b030'},{from:24000,to:25000,col:'#e05252'}];
+const fmtK=v=>v>=1000?(v/1000).toFixed(0)+'k':v;
+const setTc1  = buildArc('G_tc1',{min:0,max:25000,unit:'RPM',majStep:5000,minDiv:5,accent:'#4a9de0',fmtLbl:fmtK,zones:tcZones});
+const setTc2  = buildArc('G_tc2',{min:0,max:25000,unit:'RPM',majStep:5000,minDiv:5,accent:'#4a9de0',fmtLbl:fmtK,zones:tcZones});
+const setTc3  = buildArc('G_tc3',{min:0,max:25000,unit:'RPM',majStep:5000,minDiv:5,accent:'#4a9de0',fmtLbl:fmtK,zones:tcZones});
+const setTcCw = buildThermo('G_tccw',{min:20,max:60,coldCol:'#3377bb',hotCol:'#ff6622'});
+const setSwCl = buildThermo('G_swcl',{min:10,max:40,coldCol:'#1144aa',hotCol:'#22bbee',accent:'#4a9de0'});
+
+// ROW 4 — Tanks & Speed
+const setSpeed  = buildArc('G_speed',{min:0,max:25,unit:'kn',majStep:5,accent:'#4a9de0',zones:[{from:0,to:5,col:'#4a9de0'},{from:5,to:18,col:'#2ecc71'},{from:18,to:22,col:'#d4b030'},{from:22,to:25,col:'#e05252'}]});
+const setFoServ = buildLevel('G_foserv',{min:0,max:100,unit:'% FO SERV',topCol:'#c88820',botCol:'#7a5008',warnPct:20});
+const setFoThst = buildLevel('G_fothst',{min:0,max:100,unit:'% FO SETT',topCol:'#b07010',botCol:'#6a3c00',warnPct:20});
+const setSmpLv  = buildLevel('G_smplv', {min:0,max:100,unit:'% SUMP',   topCol:'#c08010',botCol:'#7a5008',warnPct:20});
+const setFwClg  = buildThermo('G_fwclg',{min:20,max:90,coldCol:'#3399cc',hotCol:'#ff5511'});
+
+/* ══════════════════════════════════════════════════════════════════
+   CORE DATA LOADER — reads logs[0] and pushes to every gauge
+   Called on load, on storage event, and every 3 s for same-tab sync
+══════════════════════════════════════════════════════════════════ */
+let _lastLogId = null;  // track if data actually changed
+let _charts = null;     // Chart.js instances
+
+function loadFromLog(){
+  const logs = Store.get('logs');
+
+  // Separate Neptune live entry (written by inject.js) from real manual logs
+  // Gauges prefer the live Neptune entry; tables/charts/counts use real entries only
+  const neptuneEntry = logs.find(l => l && l._neptune);
+  const realLogs     = logs.filter(l => l && !l._neptune);
+  const L            = neptuneEntry || (realLogs.length ? realLogs[0] : null);
+
+  // ── helper: safely get a numeric field
+  const n = (k) => {
+    if(!L) return null;
+    const v = L[k];
+    return (v!==null && v!==undefined && v!=='') ? Number(v) : null;
+  };
+
+  // ── Push each logged value to its gauge
+  //    Field names match exactly what saveEntry() stores in daily-log.html
+
+  // Row 1
+  setRpm(n('rpm'));
+  setErTemp(n('erTemp'));
+  setSeaTemp(n('seaTemp'));
+  setFpBef(n('fuelPressBef'));
+  setFpAft(n('fuelPressAft'));
+
+  // Row 2
+  setLoIn(n('loInlet'));
+  setLoOut(n('loOutlet'));
+  setScavP(n('scavPress'));
+  setScavT(n('scavTemp'));
+  setStAir(n('startAir'));
+
+  // Row 3
+  setTc1(n('tcRpm1'));
+  setTc2(n('tcRpm2'));
+  setTc3(null); // MC90-V has only 2 turbochargers — TC3 always NO DATA
+  // tcCwIn1 is the field name actually saved (not tcCwInlet)
+  setTcCw(n('tcCwIn1') ?? n('tcCwInlet'));
+  setSwCl(n('swIn'));
+
+  // Row 4
+  setSpeed(n('speed'));         // saved as 'speed' in daily log
+  setFoServ(n('foServ'));       // FO service tank %
+  setFoThst(n('foThst') ?? n('foSett')); // FO settling/thrust tank
+  setSmpLv(n('meSmpBef'));      // ME sump level before
+  setFwClg(n('fwClg'));         // FW cooling temperature
+
+  // ── Bottom sections (only re-render if log changed) ──────────
+  const newId = L ? (L.id||L.createdAt||L.date) : null;
+  if(newId === _lastLogId && _charts !== null) return; // nothing changed
+  _lastLogId = newId;
+
+  const fuel  = Store.get('fuel');
+  const maint = Store.get('maintenance');
+  const hfoLeft = (fuel.find(f=>f.type==='HFO')||{}).remaining||'—';
+  const pending = maint.filter(m=>m.status==='Pending'||m.status==='In Progress').length;
+  // Latest real manual entry (for stat-card date display)
+  const lastReal = realLogs.length ? realLogs[0] : null;
+
+  // Stat cards
+  document.getElementById('stat-cards').innerHTML=`
+    <div class="stat-card"><div class="stat-label">HFO Remaining</div><div class="stat-value">${hfoLeft}</div><div class="stat-unit">Metric Tonnes</div></div>
+    <div class="stat-card"><div class="stat-label">Pending Maintenance</div><div class="stat-value" style="color:${pending>0?'var(--red)':'var(--green)'}">${pending}</div><div class="stat-unit">Open work orders</div></div>
+    <div class="stat-card"><div class="stat-label">Total Log Entries</div><div class="stat-value">${realLogs.length}</div><div class="stat-unit">Watch records</div></div>
+    <div class="stat-card"><div class="stat-label">Last Entry</div><div class="stat-value" style="font-size:16px;">${lastReal&&lastReal.date?fmtDate(lastReal.date):'None'}</div><div class="stat-unit">${lastReal?lastReal.watch||'':''}</div></div>
+  `;
+
+  // Supplementary readings mini-cards
+  const dv=k=>{if(!L)return'—';const v=L[k];return(v!==null&&v!==undefined&&v!=='')?v:'—';};
+  document.getElementById('cons-cards').innerHTML=`
+    <div class="cons-card"><div class="cons-label">Fuel Temperature</div><div class="cons-val">${dv('fuelTemp')}</div><div class="cons-unit">°C</div></div>
+    <div class="cons-card"><div class="cons-label">Lube Oil bef. Filter</div><div class="cons-val">${dv('lubOilBef')}</div><div class="cons-unit">°C</div></div>
+    <div class="cons-card"><div class="cons-label">LO Temp Inlet</div><div class="cons-val">${dv('loTempInlet')}</div><div class="cons-unit">°C</div></div>
+    <div class="cons-card"><div class="cons-label">Jacket CW (FW)</div><div class="cons-val">${dv('jacketOnFw')}</div><div class="cons-unit">°C</div></div>
+    <div class="cons-card"><div class="cons-label">Piston F.W. Temp</div><div class="cons-val">${dv('pistonFw')}</div><div class="cons-unit">°C</div></div>
+    <div class="cons-card"><div class="cons-label">Sea Water Temp</div><div class="cons-val">${dv('seaWater')}</div><div class="cons-unit">°C</div></div>
+  `;
+
+  // Tables — show real log entries only (not the Neptune live placeholder)
+  document.getElementById('tables-section').innerHTML=`
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Recent Watch Entries</div>
+        <a href="daily-log.html" style="font-family:var(--f-mono);font-size:9px;color:var(--gold);text-decoration:none;letter-spacing:.1em;">VIEW ALL →</a></div>
+      <div style="overflow-x:auto;"><table class="tbl">
+        <thead><tr><th>Date</th><th>Watch</th><th>RPM</th><th>E.R.Temp</th><th>Fuel bef.</th><th>LO Inlet</th><th>Scav.P</th><th>TC1</th></tr></thead>
+        <tbody>${realLogs.slice(0,6).map(l=>`<tr>
+          <td>${fmtDate(l.date)}</td><td><span class="badge b-amber">${l.watch}</span></td>
+          <td>${val(l.rpm)}</td><td>${val(l.erTemp)} °C</td>
+          <td>${val(l.fuelPressBef)}</td><td>${val(l.loInlet)}</td>
+          <td>${val(l.scavPress)}</td><td>${val(l.tcRpm1)}</td>
+        </tr>`).join('')||'<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-dim);font-style:italic;">No entries yet — add one in Engine Room Log</td></tr>'}</tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Maintenance Overview</div>
+        <a href="maintenance.html" style="font-family:var(--f-mono);font-size:9px;color:var(--gold);text-decoration:none;letter-spacing:.1em;">VIEW ALL →</a></div>
+      <div style="overflow-x:auto;"><table class="tbl">
+        <thead><tr><th>Date</th><th>Equipment</th><th>Priority</th><th>Status</th><th>Technician</th><th>Next Due</th></tr></thead>
+        <tbody>${maint.slice(0,5).map(m=>`<tr>
+          <td>${fmtDate(m.date)}</td>
+          <td><b style="color:var(--text-bright)">${m.equipment}</b></td>
+          <td><span class="badge ${m.priority==='High'||m.priority==='Critical'?'b-red':m.priority==='Medium'?'b-yellow':'b-blue'}">${m.priority}</span></td>
+          <td><span class="badge ${m.status==='Completed'?'b-green':m.status==='In Progress'?'b-yellow':'b-red'}">${m.status}</span></td>
+          <td>${m.technician||'—'}</td><td>${m.nextDue?fmtDate(m.nextDue):'—'}</td>
+        </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-dim);font-style:italic;">No records</td></tr>'}</tbody>
+      </table></div>
+    </div>
+  `;
+
+  // Destroy old charts before recreating — use realLogs for historical trends
+  if(_charts){ _charts.forEach(c=>{try{c.destroy();}catch(e){}}); }
+  Chart.defaults.color='#5a6474'; Chart.defaults.borderColor='rgba(180,140,60,0.1)';
+  Chart.defaults.font.family="'JetBrains Mono',monospace"; Chart.defaults.font.size=10;
+  const lbl=realLogs.slice(0,10).map(l=>fmtDate(l.date)).reverse();
+  _charts=[
+    new Chart(document.getElementById('cRpm'),{type:'line',data:{labels:lbl,datasets:[{label:'RPM',data:realLogs.slice(0,10).map(l=>l.rpm??0).reverse(),borderColor:'rgba(212,145,58,0.8)',backgroundColor:'rgba(212,145,58,0.07)',fill:true,tension:0.4,pointRadius:3}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(180,140,60,0.07)'}},x:{grid:{display:false}}}}}),
+    new Chart(document.getElementById('cFuel'),{type:'line',data:{labels:lbl,datasets:[{label:'Bef.',data:realLogs.slice(0,10).map(l=>l.fuelPressBef??0).reverse(),borderColor:'rgba(212,145,58,0.8)',fill:false,tension:0.4,pointRadius:3},{label:'Aft.',data:realLogs.slice(0,10).map(l=>l.fuelPressAft??0).reverse(),borderColor:'rgba(68,136,204,0.8)',fill:false,tension:0.4,pointRadius:3}]},options:{responsive:true,plugins:{legend:{labels:{padding:12,boxWidth:10}}},scales:{y:{grid:{color:'rgba(180,140,60,0.07)'}},x:{grid:{display:false}}}}}),
+    new Chart(document.getElementById('cScav'),{type:'line',data:{labels:lbl,datasets:[{label:'Scav.P',data:realLogs.slice(0,10).map(l=>l.scavPress??0).reverse(),borderColor:'rgba(58,170,106,0.8)',backgroundColor:'rgba(58,170,106,0.07)',fill:true,tension:0.4,pointRadius:3}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(180,140,60,0.07)'}},x:{grid:{display:false}}}}}),
+    new Chart(document.getElementById('cLoTc'),{type:'line',data:{labels:lbl,datasets:[{label:'LO Inlet',data:realLogs.slice(0,10).map(l=>l.loInlet??0).reverse(),borderColor:'rgba(212,145,58,0.8)',fill:false,tension:0.4,pointRadius:3,yAxisID:'y'},{label:'TC1 RPM',data:realLogs.slice(0,10).map(l=>l.tcRpm1??0).reverse(),borderColor:'rgba(68,136,204,0.8)',fill:false,tension:0.4,pointRadius:3,yAxisID:'y1'}]},options:{responsive:true,plugins:{legend:{labels:{padding:12,boxWidth:10}}},scales:{y:{position:'left',grid:{color:'rgba(180,140,60,0.07)'}},y1:{position:'right',grid:{display:false}},x:{grid:{display:false}}}}})
+  ];
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SYNC TRIGGERS
+══════════════════════════════════════════════════════════════════ */
+
+// 1. CROSS-TAB: fires immediately when daily-log saves to localStorage
+window.addEventListener('storage', function(e){
+  if(e.key === 'elb_logs'){
+    showSyncBanner();
+    loadFromLog();
+  }
+});
+
+// 2. SAME-TAB POLLING: checks every 3 s (for when on same browser tab)
+setInterval(loadFromLog, 3000);
+
+// 3. NEEDLE ANIMATION: runs every 120 ms — smooth needle interpolation
+setInterval(function(){
+  const logs = Store.get('logs');
+  const live = logs.find(l => l && l._neptune);
+  const real = logs.filter(l => l && !l._neptune);
+  const L = live || (real.length ? real[0] : null);
+  const n = (k) => { if(!L) return null; const v=L[k]; return (v!==null&&v!==undefined&&v!=='') ? Number(v) : null; };
+  setRpm(n('rpm')); setErTemp(n('erTemp')); setSeaTemp(n('seaTemp'));
+  setFpBef(n('fuelPressBef')); setFpAft(n('fuelPressAft'));
+  setLoIn(n('loInlet')); setLoOut(n('loOutlet')); setScavP(n('scavPress')); setScavT(n('scavTemp')); setStAir(n('startAir'));
+  setTc1(n('tcRpm1')); setTc2(n('tcRpm2')); setTc3(null); // MC90-V: no TC3
+  setTcCw(n('tcCwIn1')??n('tcCwInlet')); setSwCl(n('swIn'));
+  setSpeed(n('speed')); setFoServ(n('foServ')); setFoThst(n('foThst')??n('foSett'));
+  setSmpLv(n('meSmpBef')); setFwClg(n('fwClg'));
+}, 120);
+
+function showSyncBanner(){
+  const b=document.getElementById('syncBanner');
+  b.style.display='block';
+  clearTimeout(b._t);
+  b._t=setTimeout(()=>{ b.style.display='none'; }, 2500);
+}
+
+// INITIAL LOAD
+loadFromLog();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

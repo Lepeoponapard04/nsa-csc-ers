@@ -1,0 +1,47 @@
+{
+  "name": "NSA-CSC Engine Room System",
+  "short_name": "NSA-CSC ERS",
+  "description": "Engine Logbook System v3.0 — NSA Cadet Program",
+  "start_url": "login.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#08090b",
+  "theme_color": "#003087",
+  "lang": "en",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "dashboard.html",
+      "description": "Open the main dashboard"
+    },
+    {
+      "name": "Engine Room Log",
+      "short_name": "ER Log",
+      "url": "daily-log.html",
+      "description": "Open the engine room log"
+    },
+    {
+      "name": "Fuel & Oil",
+      "short_name": "Fuel",
+      "url": "fuel-oil.html",
+      "description": "Open fuel and oil records"
+    }
+  ]
+}

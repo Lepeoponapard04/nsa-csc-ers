@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engine Room Log</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<style>
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto;flex-shrink:0;}
+.tab-btn{display:flex;align-items:center;gap:7px;padding:11px 16px;font-family:var(--f-head);font-size:14px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--text-dim);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.tab-btn:hover{color:var(--text-bright);background:rgba(212,145,58,.04);}
+.tab-btn.active{color:var(--amber-lt);border-bottom-color:var(--amber);background:rgba(212,145,58,.06);}
+.tab-num{font-family:var(--f-mono);font-size:10px;background:var(--amber-dim);color:var(--amber);padding:1px 5px;border-radius:1px;border:1px solid var(--border-act);}
+.tab-content{display:none;}.tab-content.active{display:block;}
+.sec-head{font-family:var(--f-head);font-size:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:10px 0 7px;border-bottom:1px solid var(--border);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.sec-head-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border-act),transparent);}
+.watch-selector{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface2);border-bottom:1px solid var(--border);padding:10px 20px;}
+.watch-selector label{font-family:var(--f-mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);}
+.watch-btn{padding:6px 16px;border-radius:1px;border:1px solid var(--border);background:none;font-family:var(--f-cond);font-size:14px;font-weight:500;color:var(--text-dim);cursor:pointer;transition:all .18s;white-space:nowrap;}
+.watch-btn:hover{border-color:var(--border-act);color:var(--text-bright);}
+.watch-btn.active{background:var(--amber-dim);border-color:var(--border-act);color:var(--amber-lt);}
+.entry-form{padding:20px 24px;}
+.cyl-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px;}
+.cyl-box{display:flex;flex-direction:column;gap:4px;}
+.cyl-box label{font-family:var(--f-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);text-align:center;}
+.cyl-box .f-ctrl{font-size:13px!important;padding:7px 6px!important;text-align:center;}
+.records-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.save-bar{position:sticky;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border-act);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;z-index:50;box-shadow:0 -4px 20px rgba(0,0,0,.5);}
+.save-bar-info{font-family:var(--f-mono);font-size:11px;color:var(--text-dim);letter-spacing:.08em;}
+.save-bar-info span{color:var(--amber-lt);}
+.remarks-tbl{width:100%;border-collapse:collapse;}
+.remarks-tbl th{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);padding:8px 10px;border:1px solid var(--border);background:rgba(212,145,58,.04);font-weight:400;}
+.remarks-tbl td{border:1px solid var(--border-sub);padding:0;vertical-align:top;}
+.rt-time{font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);padding:8px 10px;white-space:nowrap;background:rgba(212,145,58,.03);border-right:1px solid var(--border);width:80px;vertical-align:middle;text-align:center;}
+.rt-input{width:100%;background:transparent;border:none;outline:none;padding:8px 10px;font-family:var(--f-body);font-size:14px;color:var(--text-bright);resize:none;min-height:52px;}
+.rt-input:focus{background:rgba(212,145,58,.03);}
+.rt-oow{width:130px;border-left:1px solid var(--border);padding:0;}
+.rt-oow input{width:100%;background:transparent;border:none;outline:none;padding:8px 8px;font-family:var(--f-mono);font-size:13px;color:var(--text-bright);height:100%;}
+.rt-oow input:focus{background:rgba(212,145,58,.03);}
+/* Global input size boost for all form controls inside entry-form */
+.entry-form .f-ctrl { font-size:14px!important; padding:9px 11px!important; }
+.entry-form .f-label { font-size:10px!important; letter-spacing:.12em; }
+/* Sub-section labels */
+.entry-form [style*="font-size:9px"] { font-size:11px!important; }
+.entry-form [style*="font-size:8px"] { font-size:10px!important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content" style="display:flex;flex-direction:column;overflow:hidden;">
+
+    <div class="topbar">
+      <div class="topbar-left"><div class="topbar-title">Engine Room Log</div><span class="topbar-badge">K-SIM ERS</span></div>
+      <div class="topbar-right"><span id="clock"></span></div>
+    </div>
+
+    <!-- SECTION TABS -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('revolutions',this)">① Revolutions</button>
+      <button class="tab-btn" onclick="switchTab('pressures',this)">② Engine Controls</button>
+      <button class="tab-btn" onclick="switchTab('engpressures',this)">③ Engine Pressures kg/cm²</button>
+      <button class="tab-btn" onclick="switchTab('temperatures',this)">④ Engine Temperatures °C</button>
+      <button class="tab-btn" onclick="switchTab('turbo',this)">⑤ Turbocharges</button>
+      <button class="tab-btn" onclick="switchTab('air',this)">⑥ S.W. Cooling &amp; Air Coolers</button>
+      <button class="tab-btn" onclick="switchTab('scavenge',this)">⑦ ΔP, Start Air, Scavenge &amp; F.O.</button>
+      <button class="tab-btn" onclick="switchTab('shaft',this)">⑧ Shaft Bearings</button>
+      <button class="tab-btn" onclick="switchTab('piston',this)">⑨ Piston Cooling</button>
+      <button class="tab-btn" onclick="switchTab('exhaust',this)">⑩ Exhaust Gas Temps</button>
+      <button class="tab-btn" onclick="switchTab('generators',this)">⑪ Generators</button>
+      <button class="tab-btn" onclick="switchTab('domestic',this)">⑫ Refrig. &amp; Air Con.</button>
+      <button class="tab-btn" onclick="switchTab('machinery',this)">⑬ Machinery Hours</button>
+      <button class="tab-btn" onclick="switchTab('dailyreport',this)">⑭ Daily Report</button>
+      <button class="tab-btn" onclick="switchTab('remarks',this)">⑮ Remarks &amp; O.o.W.</button>
+      <button class="tab-btn" onclick="switchTab('records',this)">📋 All Records <span class="tab-num" id="recBadge">0</span></button>
+    </div>
+
+    <!-- WATCH SELECTOR -->
+    <div class="watch-selector" id="watchSelector">
+      <label>Watch:</label>
+      <button class="watch-btn active" onclick="setWatch('Noon-4',this)">Noon–4</button>
+      <button class="watch-btn" onclick="setWatch('4-8',this)">4–8</button>
+      <button class="watch-btn" onclick="setWatch('8-12',this)">8–12</button>
+      <button class="watch-btn" onclick="setWatch('12-4',this)">12–4</button>
+      <button class="watch-btn" onclick="setWatch('4-8 PM',this)">4–8 (PM)</button>
+      <button class="watch-btn" onclick="setWatch('8-Noon',this)">8–Noon</button>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <label style="font-family:var(--f-mono);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);">Date:</label>
+          <input type="date" class="f-ctrl" id="entryDate" style="padding:5px 8px;width:150px;">
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <label style="font-family:var(--f-mono);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);">M.V.:</label>
+          <input type="text" class="f-ctrl" id="entryVessel" style="padding:5px 8px;width:160px;" placeholder="Vessel name">
+        </div>
+      </div>
+    </div>
+
+    <!-- SCROLLABLE FORM -->
+    <div style="flex:1;overflow-y:auto;" id="formArea">
+
+      <!-- TAB 1: REVOLUTIONS -->
+      <div class="tab-content active" id="tab-revolutions">
+        <div class="entry-form">
+          <div class="sec-head">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Revolutions
+            <div class="sec-head-line"></div>
+          </div>
+          <div class="form-row fr4 mb16" style="max-width:560px;">
+            <div class="form-group"><label class="f-label">Counter</label><input type="number" class="f-ctrl" id="fCounter" placeholder="0"></div>
+            <div class="form-group"><label class="f-label">RPM</label><input type="number" class="f-ctrl" id="fRpm" placeholder="74"></div>
+            <div class="form-group"><label class="f-label">E.R. Temp (°C)</label><input type="number" step="0.1" class="f-ctrl" id="fErTemp" placeholder="35.80"></div>
+            <div class="form-group"><label class="f-label">Sea Temp (°C)</label><input type="number" step="0.1" class="f-ctrl" id="fSeaTemp" placeholder="20"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ENGINE CONTROLS -->
+      <div class="tab-content" id="tab-pressures">
+        <div class="entry-form">
+          <div class="sec-head">Engine Controls<div class="sec-head-line"></div></div>
+          <div class="form-row fr5 mb16" style="max-width:700px;">
+            <div class="form-group"><label class="f-label">Fuel lever</label><input type="text" class="f-ctrl" id="fFuelLever" placeholder="%"></div>
+            <div class="form-group"><label class="f-label">Fuel press. bef.</label><input type="number" step="0.01" class="f-ctrl" id="fFuelPressBef" placeholder="8.06"></div>
+            <div class="form-group"><label class="f-label">Fuel press. aft.</label><input type="number" step="0.01" class="f-ctrl" id="fFuelPressAft" placeholder="7.79"></div>
+            <div class="form-group"><label class="f-label">Fuel temp.</label><input type="number" step="0.1" class="f-ctrl" id="fFuelTemp" placeholder="120"></div>
+            <div class="form-group"><label class="f-label">ME. smp level</label><input type="number" step="0.01" class="f-ctrl" id="fMeSmpLevel" placeholder="1.32"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ENGINE PRESSURES kg/cm² -->
+      <div class="tab-content" id="tab-engpressures">
+        <div class="entry-form">
+          <div class="sec-head">Engine Pressures kg/cm²<div class="sec-head-line"></div></div>
+          <div class="form-row fr6 mb16" style="max-width:840px;">
+            <div class="form-group"><label class="f-label">Lub. oil bef.</label><input type="number" step="0.01" class="f-ctrl" id="fLubOilBef" placeholder="kg/cm²"></div>
+            <div class="form-group"><label class="f-label">Lub. oil after</label><input type="number" step="0.01" class="f-ctrl" id="fLubOilAfter" placeholder="kg/cm²"></div>
+            <div class="form-group"><label class="f-label">Jack-et F.W.</label><input type="number" step="0.01" class="f-ctrl" id="fJacketFw" placeholder="kg/cm²"></div>
+            <div class="form-group"><label class="f-label">Pist-on F.W.</label><input type="number" step="0.01" class="f-ctrl" id="fPistonFw" placeholder="kg/cm²"></div>
+            <div class="form-group"><label class="f-label">Sea Water</label><input type="number" step="0.01" class="f-ctrl" id="fSeaWater" placeholder="kg/cm²"></div>
+            <div class="form-group"><label class="f-label">F.W. CLG.</label><input type="number" step="0.01" class="f-ctrl" id="fFwClg" placeholder="kg/cm²"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ENGINE TEMPERATURES -->
+      <div class="tab-content" id="tab-temperatures">
+        <div class="entry-form">
+          <div class="sec-head">Engine Temperatures °C<div class="sec-head-line"></div></div>
+
+          <!-- Lub. Oil -->
+          <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">Lub. Oil</div>
+          <div class="form-row fr3 mb16" style="max-width:420px;">
+            <div class="form-group"><label class="f-label">Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fLoTempInlet" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet</label><input type="number" step="0.1" class="f-ctrl" id="fLoTempOutlet" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet (2)</label><input type="number" step="0.1" class="f-ctrl" id="fLoTempOutlet2" placeholder="°C"></div>
+          </div>
+
+          <!-- Jackets Cooling Water -->
+          <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">Jackets Cooling Water</div>
+          <div class="form-row fr2 mb12" style="max-width:280px;">
+            <div class="form-group"><label class="f-label">Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fJwInlet" placeholder="°C"></div>
+          </div>
+          <div style="font-family:var(--f-mono);font-size:8px;letter-spacing:.12em;color:var(--text-dim);margin-bottom:6px;">OUTLET — CYLINDERS 1 TO 12</div>
+          <div class="cyl-grid mb16">
+            <div class="cyl-box"><label>1</label><input type="number" step="0.1" class="f-ctrl" id="fJw1" placeholder="°C"></div>
+            <div class="cyl-box"><label>2</label><input type="number" step="0.1" class="f-ctrl" id="fJw2" placeholder="°C"></div>
+            <div class="cyl-box"><label>3</label><input type="number" step="0.1" class="f-ctrl" id="fJw3" placeholder="°C"></div>
+            <div class="cyl-box"><label>4</label><input type="number" step="0.1" class="f-ctrl" id="fJw4" placeholder="°C"></div>
+            <div class="cyl-box"><label>5</label><input type="number" step="0.1" class="f-ctrl" id="fJw5" placeholder="°C"></div>
+            <div class="cyl-box"><label>6</label><input type="number" step="0.1" class="f-ctrl" id="fJw6" placeholder="°C"></div>
+            <div class="cyl-box"><label>7</label><input type="number" step="0.1" class="f-ctrl" id="fJw7" placeholder="°C"></div>
+            <div class="cyl-box"><label>8</label><input type="number" step="0.1" class="f-ctrl" id="fJw8" placeholder="°C"></div>
+            <div class="cyl-box"><label>9</label><input type="number" step="0.1" class="f-ctrl" id="fJw9" placeholder="°C"></div>
+            <div class="cyl-box"><label>10</label><input type="number" step="0.1" class="f-ctrl" id="fJw10" placeholder="°C"></div>
+            <div class="cyl-box"><label>11</label><input type="number" step="0.1" class="f-ctrl" id="fJw11" placeholder="°C"></div>
+            <div class="cyl-box"><label>12</label><input type="number" step="0.1" class="f-ctrl" id="fJw12" placeholder="°C"></div>
+          </div>
+
+          <!-- F.W. Cooling -->
+          <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">F.W. Cooling</div>
+          <div class="form-row fr2 mb16" style="max-width:280px;">
+            <div class="form-group"><label class="f-label">Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fFwCoolIn" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet</label><input type="number" step="0.1" class="f-ctrl" id="fFwCoolOut" placeholder="°C"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 5: TURBOCHARGES -->
+      <div class="tab-content" id="tab-turbo">
+        <div class="entry-form">
+          <div class="sec-head">Turbocharges<div class="sec-head-line"></div></div>
+
+          <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">RPM</div>
+          <div class="form-row fr3 mb16" style="max-width:420px;">
+            <div class="form-group"><label class="f-label">1</label><input type="number" class="f-ctrl" id="fTcRpm1" placeholder="0"></div>
+            <div class="form-group"><label class="f-label">2</label><input type="number" class="f-ctrl" id="fTcRpm2" placeholder="0"></div>
+            <div class="form-group"><label class="f-label">3</label><input type="number" class="f-ctrl" id="fTcRpm3" placeholder="0"></div>
+          </div>
+
+          <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">Cooling Water °C — Inlet</div>
+          <div class="form-row mb16" style="max-width:140px;">
+            <div class="form-group"><label class="f-label">Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fTcCwInlet" placeholder="°C"></div>
+          </div>
+
+          <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;">Cooling Water °C — Outlet</div>
+          <div class="form-row fr3 mb16" style="max-width:420px;">
+            <div class="form-group"><label class="f-label">Outlet 1</label><input type="number" step="0.1" class="f-ctrl" id="fTcCwOut1" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet 2</label><input type="number" step="0.1" class="f-ctrl" id="fTcCwOut2" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet 3</label><input type="number" step="0.1" class="f-ctrl" id="fTcCwOut3" placeholder="°C"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: S.W. COOLING & AIR COOLERS -->
+      <div class="tab-content" id="tab-air">
+        <div class="entry-form">
+          <div class="sec-head">S.W. Cooling °C<div class="sec-head-line"></div></div>
+          <div class="form-row fr4 mb16" style="max-width:560px;">
+            <div class="form-group"><label class="f-label">In</label><input type="number" step="0.1" class="f-ctrl" id="fSwIn" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet 1</label><input type="number" step="0.1" class="f-ctrl" id="fSwOut1" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet 2</label><input type="number" step="0.1" class="f-ctrl" id="fSwOut2" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet 3</label><input type="number" step="0.1" class="f-ctrl" id="fSwOut3" placeholder="°C"></div>
+          </div>
+
+          <div class="sec-head">Air Coolers — Air Temperatures °C<div class="sec-head-line"></div></div>
+          <div class="form-row fr6 mb16" style="max-width:840px;">
+            <div class="form-group"><label class="f-label">1 — In</label><input type="number" step="0.1" class="f-ctrl" id="fAc1In" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">1 — Out</label><input type="number" step="0.1" class="f-ctrl" id="fAc1Out" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">2 — In</label><input type="number" step="0.1" class="f-ctrl" id="fAc2In" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">2 — Out</label><input type="number" step="0.1" class="f-ctrl" id="fAc2Out" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">3 — In</label><input type="number" step="0.1" class="f-ctrl" id="fAc3In" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">3 — Out</label><input type="number" step="0.1" class="f-ctrl" id="fAc3Out" placeholder="°C"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: ΔP, START AIR, SCAVENGE, F.O. TANKS -->
+      <div class="tab-content" id="tab-scavenge">
+        <div class="entry-form">
+          <div class="sec-head">ΔP. across air coolers mm<div class="sec-head-line"></div></div>
+          <div class="form-row fr3 mb16" style="max-width:420px;">
+            <div class="form-group"><label class="f-label">1</label><input type="number" step="0.1" class="f-ctrl" id="fDp1" placeholder="mm"></div>
+            <div class="form-group"><label class="f-label">2</label><input type="number" step="0.1" class="f-ctrl" id="fDp2" placeholder="mm"></div>
+            <div class="form-group"><label class="f-label">3</label><input type="number" step="0.1" class="f-ctrl" id="fDp3" placeholder="mm"></div>
+          </div>
+
+          <div class="sec-head">Start Air<div class="sec-head-line"></div></div>
+          <div class="form-row mb16" style="max-width:140px;">
+            <div class="form-group"><label class="f-label">Press</label><input type="number" step="0.01" class="f-ctrl" id="fStartAir" placeholder="bar"></div>
+          </div>
+
+          <div class="sec-head">Scavenge Manifold<div class="sec-head-line"></div></div>
+          <div class="form-row fr2 mb16" style="max-width:280px;">
+            <div class="form-group"><label class="f-label">Press</label><input type="number" step="0.01" class="f-ctrl" id="fScavPress" placeholder="1.72"></div>
+            <div class="form-group"><label class="f-label">Temp.</label><input type="number" step="0.1" class="f-ctrl" id="fScavTemp" placeholder="43.72"></div>
+          </div>
+
+          <div class="sec-head">F.O. Tanks Temp. °C<div class="sec-head-line"></div></div>
+          <div class="form-row fr2 mb16" style="max-width:280px;">
+            <div class="form-group"><label class="f-label">Sett.</label><input type="number" step="0.1" class="f-ctrl" id="fFoSett" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Serv.</label><input type="number" step="0.1" class="f-ctrl" id="fFoServ" placeholder="°C"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 8: SHAFT BEARINGS TEMPERATURES -->
+      <div class="tab-content" id="tab-shaft">
+        <div class="entry-form">
+          <div class="sec-head">Shaft Bearings Temperatures °C<div class="sec-head-line"></div></div>
+          <div class="form-row fr5 mb16" style="max-width:700px;">
+            <div class="form-group"><label class="f-label">Th'st.</label><input type="number" step="0.1" class="f-ctrl" id="fSbThst" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Intermediate 1</label><input type="number" step="0.1" class="f-ctrl" id="fSb1" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Intermediate 2</label><input type="number" step="0.1" class="f-ctrl" id="fSb2" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Intermediate 3</label><input type="number" step="0.1" class="f-ctrl" id="fSb3" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Stern tube</label><input type="number" step="0.1" class="f-ctrl" id="fSbStern" placeholder="°C"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 9: REMARKS & O.o.W. -->
+      <div class="tab-content" id="tab-remarks">
+        <div class="entry-form">
+          <div class="sec-head">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Remarks &amp; Officer of the Watch (O.o.W.)
+            <div class="sec-head-line"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+            <!-- LEFT COLUMN -->
+            <table class="remarks-tbl">
+              <thead><tr><th style="width:72px;">Time</th><th>Remarks</th><th style="width:110px;">O.o.W.</th></tr></thead>
+              <tbody>
+                <tr><td class="rt-time">Noon</td><td><textarea class="rt-input" id="rNoon" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="oNoon" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">2200H</td><td><textarea class="rt-input" id="r2200" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o2200" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">0400</td><td><textarea class="rt-input" id="r0400" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o0400" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">0600H</td><td><textarea class="rt-input" id="r0600" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o0600" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">—</td><td><textarea class="rt-input" id="rBlank" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="oBlank" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">0800</td><td><textarea class="rt-input" id="r0800" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o0800" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">1200</td><td><textarea class="rt-input" id="r1200" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o1200" placeholder="Name"></td></tr>
+              </tbody>
+            </table>
+
+            <!-- RIGHT COLUMN -->
+            <table class="remarks-tbl">
+              <thead><tr><th style="width:72px;">Time</th><th>Remarks</th><th style="width:110px;">O.o.W.</th></tr></thead>
+              <tbody>
+                <tr><td class="rt-time">1600</td><td><textarea class="rt-input" id="r1600" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o1600" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">2000</td><td><textarea class="rt-input" id="r2000" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o2000" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">2100H</td><td><textarea class="rt-input" id="r2100" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o2100" placeholder="Name"></td></tr>
+                <tr><td class="rt-time">2400</td><td><textarea class="rt-input" id="r2400" placeholder="Remarks..."></textarea></td><td class="rt-oow"><input type="text" id="o2400" placeholder="Name"></td></tr>
+              </tbody>
+            </table>
+
+          </div>
+
+          <div class="form-row fr2 mb16 mt12" style="max-width:280px;">
+            <div class="form-group"><label class="f-label">O.G. Wt. (AM)</label><input type="number" step="0.01" class="f-ctrl" id="fOgWtAm" placeholder="0.00"></div>
+            <div class="form-group"><label class="f-label">O.G. Wt. (PM)</label><input type="number" step="0.01" class="f-ctrl" id="fOgWtPm" placeholder="0.00"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 10: PISTON COOLING -->
+      <div class="tab-content" id="tab-piston">
+        <div class="entry-form">
+          <div class="sec-head">Engine Temperatures °C — Piston Cooling<div class="sec-head-line"></div></div>
+          <div class="form-row mb12" style="max-width:140px;">
+            <div class="form-group"><label class="f-label">Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fPcInlet" placeholder="°C"></div>
+          </div>
+          <div style="font-family:var(--f-mono);font-size:8px;color:var(--text-dim);letter-spacing:.12em;margin-bottom:6px;">OUTLET — CYLINDERS 1 TO 12</div>
+          <div class="cyl-grid mb16">
+            <div class="cyl-box"><label>1</label><input type="number" step="0.1" class="f-ctrl" id="fPc1" placeholder="°C"></div>
+            <div class="cyl-box"><label>2</label><input type="number" step="0.1" class="f-ctrl" id="fPc2" placeholder="°C"></div>
+            <div class="cyl-box"><label>3</label><input type="number" step="0.1" class="f-ctrl" id="fPc3" placeholder="°C"></div>
+            <div class="cyl-box"><label>4</label><input type="number" step="0.1" class="f-ctrl" id="fPc4" placeholder="°C"></div>
+            <div class="cyl-box"><label>5</label><input type="number" step="0.1" class="f-ctrl" id="fPc5" placeholder="°C"></div>
+            <div class="cyl-box"><label>6</label><input type="number" step="0.1" class="f-ctrl" id="fPc6" placeholder="°C"></div>
+            <div class="cyl-box"><label>7</label><input type="number" step="0.1" class="f-ctrl" id="fPc7" placeholder="°C"></div>
+            <div class="cyl-box"><label>8</label><input type="number" step="0.1" class="f-ctrl" id="fPc8" placeholder="°C"></div>
+            <div class="cyl-box"><label>9</label><input type="number" step="0.1" class="f-ctrl" id="fPc9" placeholder="°C"></div>
+            <div class="cyl-box"><label>10</label><input type="number" step="0.1" class="f-ctrl" id="fPc10" placeholder="°C"></div>
+            <div class="cyl-box"><label>11</label><input type="number" step="0.1" class="f-ctrl" id="fPc11" placeholder="°C"></div>
+            <div class="cyl-box"><label>12</label><input type="number" step="0.1" class="f-ctrl" id="fPc12" placeholder="°C"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 11: EXHAUST GAS TEMPERATURES -->
+      <div class="tab-content" id="tab-exhaust">
+        <div class="entry-form">
+          <div class="sec-head">Exhaust Gas Temperatures °C — Cylinder Outlets<div class="sec-head-line"></div></div>
+          <div class="cyl-grid mb16">
+            <div class="cyl-box"><label>1</label><input type="number" step="0.1" class="f-ctrl" id="fEx1" placeholder="°C"></div>
+            <div class="cyl-box"><label>2</label><input type="number" step="0.1" class="f-ctrl" id="fEx2" placeholder="°C"></div>
+            <div class="cyl-box"><label>3</label><input type="number" step="0.1" class="f-ctrl" id="fEx3" placeholder="°C"></div>
+            <div class="cyl-box"><label>4</label><input type="number" step="0.1" class="f-ctrl" id="fEx4" placeholder="°C"></div>
+            <div class="cyl-box"><label>5</label><input type="number" step="0.1" class="f-ctrl" id="fEx5" placeholder="°C"></div>
+            <div class="cyl-box"><label>6</label><input type="number" step="0.1" class="f-ctrl" id="fEx6" placeholder="°C"></div>
+            <div class="cyl-box"><label>7</label><input type="number" step="0.1" class="f-ctrl" id="fEx7" placeholder="°C"></div>
+            <div class="cyl-box"><label>8</label><input type="number" step="0.1" class="f-ctrl" id="fEx8" placeholder="°C"></div>
+            <div class="cyl-box"><label>9</label><input type="number" step="0.1" class="f-ctrl" id="fEx9" placeholder="°C"></div>
+            <div class="cyl-box"><label>10</label><input type="number" step="0.1" class="f-ctrl" id="fEx10" placeholder="°C"></div>
+            <div class="cyl-box"><label>11</label><input type="number" step="0.1" class="f-ctrl" id="fEx11" placeholder="°C"></div>
+            <div class="cyl-box"><label>12</label><input type="number" step="0.1" class="f-ctrl" id="fEx12" placeholder="°C"></div>
+          </div>
+
+          <div class="sec-head">Turbocharges — Exhaust Gas °C<div class="sec-head-line"></div></div>
+          <div class="form-row fr6 mb16" style="max-width:840px;">
+            <div class="form-group"><label class="f-label">TC 1 — Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fExTc1In" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">TC 1 — Outlet</label><input type="number" step="0.1" class="f-ctrl" id="fExTc1Out" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">TC 2 — Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fExTc2In" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">TC 2 — Outlet</label><input type="number" step="0.1" class="f-ctrl" id="fExTc2Out" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">TC 3 — Inlet</label><input type="number" step="0.1" class="f-ctrl" id="fExTc3In" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">TC 3 — Outlet</label><input type="number" step="0.1" class="f-ctrl" id="fExTc3Out" placeholder="°C"></div>
+          </div>
+
+          <div class="sec-head">Economiser Boiler<div class="sec-head-line"></div></div>
+          <div class="form-row fr2 mb16" style="max-width:280px;">
+            <div class="form-group"><label class="f-label">Inlet (°C)</label><input type="number" step="0.1" class="f-ctrl" id="fEconIn" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Outlet (°C)</label><input type="number" step="0.1" class="f-ctrl" id="fEconOut" placeholder="°C"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 12: GENERATORS -->
+      <div class="tab-content" id="tab-generators">
+        <div class="entry-form">
+          <div class="sec-head">Generators<div class="sec-head-line"></div></div>
+          <p style="font-family:var(--f-body);font-size:14px;color:var(--text-dim);font-style:italic;margin-bottom:14px;">Fill in one row per generator unit.</p>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;min-width:900px;">
+              <thead>
+                <tr>
+                  <th style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">M/C</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">Hrs. Run</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">K.W.</th>
+                  <th colspan="2" style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">Press</th>
+                  <th colspan="2" style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">L.O. Temp</th>
+                  <th colspan="8" style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">Exhaust Temperatures</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">Sump</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);padding:9px 10px;border:1px solid var(--border);text-align:center;">Officer on Watch</th>
+                </tr>
+                <tr>
+                  <th style="border:1px solid var(--border);padding:5px;"></th>
+                  <th style="border:1px solid var(--border);padding:5px;"></th>
+                  <th style="border:1px solid var(--border);padding:5px;"></th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">L.O.</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">F.W.</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">L.O.</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">F.W.</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">1</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">2</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">3</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">4</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">5</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">6</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">7</th>
+                  <th style="font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:5px 8px;border:1px solid var(--border);text-align:center;">8</th>
+                  <th style="border:1px solid var(--border);padding:5px;"></th>
+                  <th style="border:1px solid var(--border);padding:5px;"></th>
+                </tr>
+              </thead>
+              <tbody id="genTableBody">
+                <!-- G1 -->
+                <tr>
+                  <td style="padding:4px 8px;border:1px solid var(--border-sub);font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);text-align:center;">G1</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG1Hrs" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" class="f-ctrl" id="fGenG1Kw" placeholder="kW" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG1PressLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG1PressFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1TempLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1TempFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh1" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh2" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh3" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh4" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh5" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh6" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh7" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Exh8" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG1Sump" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG1Oow" placeholder="Name" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                </tr>
+                <!-- G2 -->
+                <tr>
+                  <td style="padding:4px 8px;border:1px solid var(--border-sub);font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);text-align:center;">G2</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG2Hrs" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" class="f-ctrl" id="fGenG2Kw" placeholder="kW" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG2PressLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG2PressFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2TempLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2TempFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh1" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh2" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh3" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh4" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh5" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh6" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh7" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Exh8" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG2Sump" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG2Oow" placeholder="Name" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                </tr>
+                <!-- G3 -->
+                <tr>
+                  <td style="padding:4px 8px;border:1px solid var(--border-sub);font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);text-align:center;">G3</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG3Hrs" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" class="f-ctrl" id="fGenG3Kw" placeholder="kW" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG3PressLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG3PressFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3TempLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3TempFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh1" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh2" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh3" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh4" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh5" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh6" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh7" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Exh8" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG3Sump" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG3Oow" placeholder="Name" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                </tr>
+                <!-- G4 -->
+                <tr>
+                  <td style="padding:4px 8px;border:1px solid var(--border-sub);font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);text-align:center;">G4</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG4Hrs" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" class="f-ctrl" id="fGenG4Kw" placeholder="kW" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG4PressLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG4PressFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4TempLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4TempFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh1" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh2" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh3" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh4" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh5" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh6" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh7" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Exh8" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG4Sump" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG4Oow" placeholder="Name" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                </tr>
+                <!-- G5 -->
+                <tr>
+                  <td style="padding:4px 8px;border:1px solid var(--border-sub);font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);text-align:center;">G5</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG5Hrs" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" class="f-ctrl" id="fGenG5Kw" placeholder="kW" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG5PressLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG5PressFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5TempLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5TempFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh1" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh2" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh3" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh4" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh5" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh6" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh7" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Exh8" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG5Sump" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG5Oow" placeholder="Name" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                </tr>
+                <!-- G6 -->
+                <tr>
+                  <td style="padding:4px 8px;border:1px solid var(--border-sub);font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);text-align:center;">G6</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG6Hrs" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" class="f-ctrl" id="fGenG6Kw" placeholder="kW" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG6PressLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.01" class="f-ctrl" id="fGenG6PressFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6TempLo" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6TempFw" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh1" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh2" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh3" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh4" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh5" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh6" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh7" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Exh8" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fGenG6Sump" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="text" class="f-ctrl" id="fGenG6Oow" placeholder="Name" style="padding:6px 8px;border:none;background:transparent;font-size:13px;"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 13: DAILY REPORT -->
+      <div class="tab-content" id="tab-dailyreport">
+        <div class="entry-form">
+          <div class="sec-head">Daily Report<div class="sec-head-line"></div></div>
+          <div class="g2 mb16">
+            <div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;">Navigation & Fuel</div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Miles by observations</label><input type="number" step="0.01" class="f-ctrl" id="fDrMilesObs" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Miles by engine</label><input type="number" step="0.01" class="f-ctrl" id="fDrMilesEng" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Percentage slip</label><input type="number" step="0.01" class="f-ctrl" id="fDrSlip" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Speed in knots</label><input type="number" step="0.01" class="f-ctrl" id="fDrSpeed" placeholder="16.10"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Fuel oil carried forward</label><input type="number" step="0.001" class="f-ctrl" id="fDrFoCf" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Fuel oil consumption</label><input type="number" step="0.001" class="f-ctrl" id="fDrFoCons" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Fuel oil remaining</label><input type="number" step="0.001" class="f-ctrl" id="fDrFoRem" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Diesel oil carried forward</label><input type="number" step="0.001" class="f-ctrl" id="fDrDoCf" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Diesel oil consumption</label><input type="number" step="0.001" class="f-ctrl" id="fDrDoCons" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Diesel oil remaining</label><input type="number" step="0.001" class="f-ctrl" id="fDrDoRem" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Freshwater carried forward</label><input type="number" step="0.001" class="f-ctrl" id="fDrFwCf" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Freshwater consumption</label><input type="number" step="0.001" class="f-ctrl" id="fDrFwCons" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Freshwater made</label><input type="number" step="0.001" class="f-ctrl" id="fDrFwMade" placeholder="1.87"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Freshwater remaining</label><input type="number" step="0.001" class="f-ctrl" id="fDrFwRem" placeholder="—"></div></div>
+            </div>
+            <div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;">Lubricating Oils</div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Main engine L.O. used</label><input type="number" step="0.001" class="f-ctrl" id="fDrMeLo" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Main engine L.O. remaining</label><input type="number" step="0.001" class="f-ctrl" id="fDrMeLoRem" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Main engine cyl. oil used</label><input type="number" step="0.001" class="f-ctrl" id="fDrMeCylOil" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Main engine cyl. oil remaining</label><input type="number" step="0.001" class="f-ctrl" id="fDrMeCylRem" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Generator L.O. used</label><input type="number" step="0.001" class="f-ctrl" id="fDrGenLo" placeholder="—"></div></div>
+              <div class="form-row mb8"><div class="form-group"><label class="f-label">Generator L.O. remaining</label><input type="number" step="0.001" class="f-ctrl" id="fDrGenLoRem" placeholder="—"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 14: DOMESTIC REFRIGERATOR & AIR CONDITIONING -->
+      <div class="tab-content" id="tab-domestic">
+        <div class="entry-form">
+          <div class="sec-head">Domestic Refrigerator °C<div class="sec-head-line"></div></div>
+          <div style="overflow-x:auto;margin-bottom:20px;">
+            <table style="border-collapse:collapse;min-width:800px;">
+              <thead>
+                <tr>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Time</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Machine</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Suct.</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Dely.</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">L.O. pr</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Lobby</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Fish</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Meat</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Dairy</th>
+                  <th style="font-family:var(--f-mono);font-size:11px;color:var(--amber);padding:8px 12px;border:1px solid var(--border);text-align:center;">Veg</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);padding:6px 12px;border:1px solid var(--border);text-align:center;">0800</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Machine" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Suct" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Dely" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800LoPr" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Lobby" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Fish" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Meat" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Dairy" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef0800Veg" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                </tr>
+                <tr>
+                  <td style="font-family:var(--f-mono);font-size:13px;color:var(--amber-lt);padding:6px 12px;border:1px solid var(--border);text-align:center;">1200</td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Machine" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Suct" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Dely" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200LoPr" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Lobby" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Fish" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Meat" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Dairy" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                  <td style="padding:2px;border:1px solid var(--border-sub);"><input type="number" step="0.1" class="f-ctrl" id="fRef1200Veg" placeholder="—" style="padding:6px 8px;border:none;background:transparent;font-size:13px;width:80px;"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="sec-head">Air Conditioning °C<div class="sec-head-line"></div></div>
+          <div class="form-row fr5 mb16">
+            <div class="form-group"><label class="f-label">Machine</label><input type="text" class="f-ctrl" id="fAcMachine" placeholder="—"></div>
+            <div class="form-group"><label class="f-label">Suct.</label><input type="number" step="0.1" class="f-ctrl" id="fAcSuct" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Dely.</label><input type="number" step="0.1" class="f-ctrl" id="fAcDely" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">L.O. pr</label><input type="number" step="0.01" class="f-ctrl" id="fAcLoPr" placeholder="—"></div>
+            <div class="form-group"><label class="f-label">Air dely.</label><input type="number" step="0.1" class="f-ctrl" id="fAcAirDely" placeholder="°C"></div>
+          </div>
+          <div class="form-row fr5 mb16">
+            <div class="form-group"><label class="f-label">Air ret.</label><input type="number" step="0.1" class="f-ctrl" id="fAcAirRet" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">Ambient</label><input type="number" step="0.1" class="f-ctrl" id="fAcAmbient" placeholder="°C"></div>
+            <div class="form-group"><label class="f-label">R.H.</label><input type="number" step="0.1" class="f-ctrl" id="fAcRh" placeholder="%"></div>
+            <div class="form-group"><label class="f-label">DOM.</label><input type="number" step="0.1" class="f-ctrl" id="fAcDom" placeholder="—"></div>
+            <div class="form-group"><label class="f-label">A.C. Gas used</label><input type="number" step="0.01" class="f-ctrl" id="fAcGas" placeholder="—"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 15: MACHINERY RUNNING HOURS -->
+      <div class="tab-content" id="tab-machinery">
+        <div class="entry-form">
+          <div class="sec-head">Machinery Running Hours Total<div class="sec-head-line"></div></div>
+          <div class="g2 mb16">
+            <div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;">Main & Generators</div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Main eng.</label><input type="number" step="0.1" class="f-ctrl" id="fMhMainEng" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Genr. 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhGenr1" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Genr. 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhGenr2" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Genr. 3</label><input type="number" step="0.1" class="f-ctrl" id="fMhGenr3" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Genr. 4</label><input type="number" step="0.1" class="f-ctrl" id="fMhGenr4" placeholder="hrs"></div>
+              </div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:12px 0 10px;">Air Compressors & Pumps</div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Main air comp. 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhAirComp1" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Main air comp. 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhAirComp2" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Aux. air comp.</label><input type="number" step="0.1" class="f-ctrl" id="fMhAuxAir" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Bilge/bal. pump</label><input type="number" step="0.1" class="f-ctrl" id="fMhBilgeBal" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Fire/G.S. pump</label><input type="number" step="0.1" class="f-ctrl" id="fMhFireGs" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Bilge pump</label><input type="number" step="0.1" class="f-ctrl" id="fMhBilge" placeholder="hrs"></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;">S.W., F.W. & L.O. Pumps</div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Main S.W. pump 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhSwP1" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Main S.W. pump 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhSwP2" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Main F.W. pump 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhFwP1" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Main F.W. pump 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhFwP2" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Main L.O. pump 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhLoP1" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Main L.O. pump 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhLoP2" placeholder="hrs"></div>
+              </div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:12px 0 10px;">Cooling & Auxiliary</div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">F.V. Cool'g pump 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhFvCool1" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">F.W. cool'g pump 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhFwCool2" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Aux. S.W. pump</label><input type="number" step="0.1" class="f-ctrl" id="fMhAuxSw" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Aux. F.W. pump</label><input type="number" step="0.1" class="f-ctrl" id="fMhAuxFw" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Air cond. comp. 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhAcComp1" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Air cond. comp. 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhAcComp2" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">F.W. evap'tor</label><input type="number" step="0.1" class="f-ctrl" id="fMhFwEvap" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Steering motor 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhSteer1" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Steering motor 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhSteer2" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Domestic ref comp. 1</label><input type="number" step="0.1" class="f-ctrl" id="fMhDomRef1" placeholder="hrs"></div>
+              </div>
+              <div class="form-row fr2 mb8">
+                <div class="form-group"><label class="f-label">Domestic ref comp. 2</label><input type="number" step="0.1" class="f-ctrl" id="fMhDomRef2" placeholder="hrs"></div>
+              </div>
+              <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:12px 0 10px;">Boilers</div>
+              <div class="form-row fr3 mb8">
+                <div class="form-group"><label class="f-label">STB</label><input type="number" step="0.1" class="f-ctrl" id="fMhStb" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">PORT</label><input type="number" step="0.1" class="f-ctrl" id="fMhPort" placeholder="hrs"></div>
+                <div class="form-group"><label class="f-label">Exhaust boiler</label><input type="number" step="0.1" class="f-ctrl" id="fMhExhBoiler" placeholder="hrs"></div>
+              </div>
+              <div class="form-row mb8" style="max-width:200px;">
+                <div class="form-group"><label class="f-label">Temp. h. 1200</label><input type="number" step="0.1" class="f-ctrl" id="fMhTemp1200" placeholder="°C"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-records">
+        <div style="padding:16px 20px;">
+          <div class="records-bar mb12">
+            <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+              <div class="form-group" style="flex:1;min-width:120px;"><label class="f-label">From Date</label><input type="date" class="f-ctrl" id="rFrom" style="padding:5px 8px;"></div>
+              <div class="form-group" style="flex:1;min-width:120px;"><label class="f-label">To Date</label><input type="date" class="f-ctrl" id="rTo" style="padding:5px 8px;"></div>
+              <div class="form-group" style="flex:1;min-width:130px;"><label class="f-label">Watch</label>
+                <select class="f-ctrl" id="rWatch" style="padding:5px 8px;"><option value="">All Watches</option><option>Noon-4</option><option>4-8</option><option>8-12</option><option>12-4</option><option>4-8 PM</option><option>8-Noon</option></select>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="renderTable()">Filter</button>
+              <button class="btn btn-ghost btn-sm" onclick="clearFilter()">Clear</button>
+            </div>
+            <span id="recCount" style="font-family:var(--f-mono);font-size:9px;color:var(--text-dim);"></span>
+          </div>
+          <div id="tableWrap" style="overflow-x:auto;"></div>
+        </div>
+      </div>
+
+    </div><!-- end formArea -->
+
+    <!-- STICKY SAVE BAR -->
+    <div class="save-bar" id="saveBar">
+      <div class="save-bar-info">
+        Watch: <span id="sbWatch">Noon-4</span> &nbsp;|&nbsp; Date: <span id="sbDate">—</span> &nbsp;|&nbsp;
+        <span id="sbEditMsg" style="color:var(--amber);display:none;">✎ Editing entry</span>
+        <span id="sbNewMsg" style="color:var(--text-dim);">Fill all tabs then save</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="goToRecords()" style="border-color:var(--border-act);color:var(--amber-lt);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Saved Entries <span id="sbBadge" style="font-family:var(--f-mono);font-size:9px;background:var(--amber-dim);border:1px solid var(--border-act);padding:1px 5px;border-radius:1px;margin-left:2px;">0</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="clearForm()">Clear Form</button>
+        <button class="btn btn-primary btn-sm" onclick="saveEntry()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Save Watch Entry
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const user = Auth.require();
+renderSidebar('daily-log');
+startClock('clock');
+
+let currentWatch = 'Noon-4';
+let editingId = null;
+
+document.getElementById('entryDate').value = todayISO();
+document.getElementById('entryVessel').value = VESSEL_NAME;
+updateSaveBar();
+renderTable();
+updateRecBadge();
+
+// ── Auto-draft: register currentWatch as extra state ──────────────
+AutoDraft.registerExtra('daily-log',
+  () => ({ watch: currentWatch }),
+  (extra) => {
+    if (extra && extra.watch) {
+      currentWatch = extra.watch;
+      document.querySelectorAll('.watch-btn').forEach(b => {
+        const matches = b.textContent.trim().replace('–','-') === extra.watch ||
+                        b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + extra.watch + "'");
+        b.classList.toggle('active', matches);
+      });
+      updateSaveBar();
+    }
+  }
+);
+AutoDraft.init('daily-log');
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  const isRec = name === 'records';
+  document.getElementById('saveBar').style.display = isRec ? 'none' : 'flex';
+  document.getElementById('watchSelector').style.display = isRec ? 'none' : 'flex';
+  if (isRec) renderTable();
+}
+
+function setWatch(w, btn) {
+  currentWatch = w;
+  document.querySelectorAll('.watch-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateSaveBar();
+}
+
+function updateSaveBar() {
+  document.getElementById('sbWatch').textContent = currentWatch;
+  const d = document.getElementById('entryDate').value;
+  document.getElementById('sbDate').textContent = d ? fmtDate(d) : '—';
+  document.getElementById('sbEditMsg').style.display = editingId ? 'inline' : 'none';
+  document.getElementById('sbNewMsg').style.display = editingId ? 'none' : 'inline';
+}
+document.getElementById('entryDate').addEventListener('change', updateSaveBar);
+
+function g(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function gn(id) { const v = g(id); return v === '' ? null : Number(v); }
+function sv(id, v) { const el = document.getElementById(id); if (el) el.value = v ?? ''; }
+
+function saveEntry() {
+  const date = document.getElementById('entryDate').value;
+  if (!date) { showToast('Please select a date first.', 'error'); return; }
+  const entry = {
+    id: editingId || genId('L'),
+    vessel: g('entryVessel'), date, watch: currentWatch,
+    hrs:gn('fHrs'),mins:gn('fMins'),counter:gn('fCounter'),rpm:gn('fRpm'),speed:gn('fSpeed'),
+    erTemp:gn('fErTemp'),seaTemp:gn('fSeaTemp'),fuelLever:g('fFuelLever'),
+    fuelPressBef:gn('fFuelPressBef'),fuelPressAft:gn('fFuelPressAft'),
+    fuelTemp:gn('fFuelTemp'),fuelLevel:g('fFuelLevel'),
+    meSmpBef:gn('fMeSmpBef'),lubOilBef:gn('fLubOilBef'),
+    lubOilAfterFw:gn('fLubOilAfterFw'),jacketOnFw:gn('fJacketOnFw'),
+    pistonFw:gn('fPistonFw'),seaWater:gn('fSeaWater'),fwClg:gn('fFwClg'),
+    course:g('fCourse'),pos:g('fPos'),
+    loInlet:gn('fLoInlet'),loOutlet:gn('fLoOutlet'),loOutletPost:gn('fLoOutletPost'),
+    fwInletPress:gn('fFwInletPress'),fwOutletPress:gn('fFwOutletPress'),fwClgPress:gn('fFwClgPress'),
+    startAir:gn('fStartAir'),scavPress:gn('fScavPress'),scavTemp:gn('fScavTemp'),scavSett:g('fScavSett'),
+    foServ:gn('fFoServ'),foThst:gn('fFoThst'),
+    sb1:gn('fSb1'),sb2:gn('fSb2'),sb3:gn('fSb3'),sbStern:gn('fSbStern'),
+    jwInlet:gn('fJwInlet'),jwOutletCommon:gn('fJwOutletCommon'),
+    jw1:gn('fJw1'),jw2:gn('fJw2'),jw3:gn('fJw3'),jw4:gn('fJw4'),jw5:gn('fJw5'),jw6:gn('fJw6'),
+    jw7:gn('fJw7'),jw8:gn('fJw8'),jw9:gn('fJw9'),jw10:gn('fJw10'),jw11:gn('fJw11'),jw12:gn('fJw12'),
+    fwCoolIn:gn('fFwCoolIn'),fwCoolOut:gn('fFwCoolOut'),
+    loTempInlet:gn('fLoTempInlet'),loTempOutlet:gn('fLoTempOutlet'),loTempPost:gn('fLoTempPost'),
+    tcRpm1:gn('fTcRpm1'),tcRpm2:gn('fTcRpm2'),tcRpm3:gn('fTcRpm3'),
+    tcCwIn1:gn('fTcCwIn1'),tcCwIn2:gn('fTcCwIn2'),tcCwIn3:gn('fTcCwIn3'),
+    tcCwOut1:gn('fTcCwOut1'),tcCwOut2:gn('fTcCwOut2'),tcCwOut3:gn('fTcCwOut3'),
+    swIn:gn('fSwIn'),swOut1:gn('fSwOut1'),swOut2:gn('fSwOut2'),swOut3:gn('fSwOut3'),
+    dg1Rpm:gn('fDg1Rpm'),dg1Kw:gn('fDg1Kw'),dg1Exh:gn('fDg1Exh'),dg1Lo:gn('fDg1Lo'),dg1Fw:gn('fDg1Fw'),
+    dg2Rpm:gn('fDg2Rpm'),dg2Kw:gn('fDg2Kw'),dg2Exh:gn('fDg2Exh'),dg2Lo:gn('fDg2Lo'),dg2Fw:gn('fDg2Fw'),
+    ac1In:gn('fAc1In'),ac1Out:gn('fAc1Out'),ac2In:gn('fAc2In'),ac2Out:gn('fAc2Out'),ac3In:gn('fAc3In'),ac3Out:gn('fAc3Out'),
+    dp1:gn('fDp1'),dp2:gn('fDp2'),dp3:gn('fDp3'),
+    sea:g('fSea'),wind:g('fWind'),
+    rNoon:g('rNoon'),oNoon:g('oNoon'),r2200:g('r2200'),o2200:g('o2200'),
+    r0400:g('r0400'),o0400:g('o0400'),r0800:g('r0800'),o0800:g('o0800'),
+    r1200:g('r1200'),o1200:g('o1200'),r1600:g('r1600'),o1600:g('o1600'),
+    r2000:g('r2000'),o2000:g('o2000'),r2100:g('r2100'),o2100:g('o2100'),
+    r2400:g('r2400'),o2400:g('o2400'),
+    ogWtAm:gn('fOgWtAm'),ogWtPm:gn('fOgWtPm'),
+    createdAt: editingId ? undefined : Date.now()
+  };
+  if (editingId) { Store.update('logs', editingId, entry); showToast('Entry updated successfully.', 'success'); }
+  else           { Store.add('logs', entry); showToast('Watch entry saved.', 'success'); }
+  editingId = null; updateRecBadge(); clearForm();
+  AutoDraft.clear('daily-log');
+}
+
+function clearForm() {
+  editingId = null;
+  const ids = ['fHrs','fMins','fCounter','fRpm','fSpeed','fErTemp','fSeaTemp','fFuelLever','fFuelPressBef','fFuelPressAft','fFuelTemp','fFuelLevel','fMeSmpBef','fLubOilBef','fLubOilAfterFw','fJacketOnFw','fPistonFw','fSeaWater','fFwClg','fCourse','fPos','fLoInlet','fLoOutlet','fLoOutletPost','fFwInletPress','fFwOutletPress','fFwClgPress','fStartAir','fScavPress','fScavTemp','fScavSett','fFoServ','fFoThst','fSb1','fSb2','fSb3','fSbStern','fJwInlet','fJwOutletCommon','fJw1','fJw2','fJw3','fJw4','fJw5','fJw6','fJw7','fJw8','fJw9','fJw10','fJw11','fJw12','fFwCoolIn','fFwCoolOut','fLoTempInlet','fLoTempOutlet','fLoTempPost','fTcRpm1','fTcRpm2','fTcRpm3','fTcCwIn1','fTcCwIn2','fTcCwIn3','fTcCwOut1','fTcCwOut2','fTcCwOut3','fSwIn','fSwOut1','fSwOut2','fSwOut3','fDg1Rpm','fDg1Kw','fDg1Exh','fDg1Lo','fDg1Fw','fDg2Rpm','fDg2Kw','fDg2Exh','fDg2Lo','fDg2Fw','fAc1In','fAc1Out','fAc2In','fAc2Out','fAc3In','fAc3Out','fDp1','fDp2','fDp3','fSea','fWind','rNoon','oNoon','r2200','o2200','r0400','o0400','r0800','o0800','r1200','o1200','r1600','o1600','r2000','o2000','r2100','o2100','r2400','o2400','fOgWtAm','fOgWtPm'];
+  ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  updateSaveBar();
+  showToast('Form cleared.', 'info');
+}
+
+function loadEntry(r) {
+  editingId = r.id;
+  currentWatch = r.watch;
+  document.getElementById('entryDate').value = r.date || '';
+  document.getElementById('entryVessel').value = r.vessel || VESSEL_NAME;
+  document.querySelectorAll('.watch-btn').forEach(b => { b.classList.toggle('active', b.textContent.trim() === r.watch.replace('-',' ').replace('PM','(PM)') || b.onclick.toString().includes(`'${r.watch}'`)); });
+
+  const map = {
+    fHrs:'hrs',fMins:'mins',fCounter:'counter',fRpm:'rpm',fSpeed:'speed',
+    fErTemp:'erTemp',fSeaTemp:'seaTemp',fFuelLever:'fuelLever',fFuelPressBef:'fuelPressBef',fFuelPressAft:'fuelPressAft',
+    fFuelTemp:'fuelTemp',fFuelLevel:'fuelLevel',fMeSmpBef:'meSmpBef',fLubOilBef:'lubOilBef',
+    fLubOilAfterFw:'lubOilAfterFw',fJacketOnFw:'jacketOnFw',fPistonFw:'pistonFw',fSeaWater:'seaWater',fFwClg:'fwClg',
+    fCourse:'course',fPos:'pos',
+    fLoInlet:'loInlet',fLoOutlet:'loOutlet',fLoOutletPost:'loOutletPost',
+    fFwInletPress:'fwInletPress',fFwOutletPress:'fwOutletPress',fFwClgPress:'fwClgPress',
+    fStartAir:'startAir',fScavPress:'scavPress',fScavTemp:'scavTemp',fScavSett:'scavSett',
+    fFoServ:'foServ',fFoThst:'foThst',fSb1:'sb1',fSb2:'sb2',fSb3:'sb3',fSbStern:'sbStern',
+    fJwInlet:'jwInlet',fJwOutletCommon:'jwOutletCommon',
+    fJw1:'jw1',fJw2:'jw2',fJw3:'jw3',fJw4:'jw4',fJw5:'jw5',fJw6:'jw6',
+    fJw7:'jw7',fJw8:'jw8',fJw9:'jw9',fJw10:'jw10',fJw11:'jw11',fJw12:'jw12',
+    fFwCoolIn:'fwCoolIn',fFwCoolOut:'fwCoolOut',
+    fLoTempInlet:'loTempInlet',fLoTempOutlet:'loTempOutlet',fLoTempPost:'loTempPost',
+    fTcRpm1:'tcRpm1',fTcRpm2:'tcRpm2',fTcRpm3:'tcRpm3',
+    fTcCwIn1:'tcCwIn1',fTcCwIn2:'tcCwIn2',fTcCwIn3:'tcCwIn3',
+    fTcCwOut1:'tcCwOut1',fTcCwOut2:'tcCwOut2',fTcCwOut3:'tcCwOut3',
+    fSwIn:'swIn',fSwOut1:'swOut1',fSwOut2:'swOut2',fSwOut3:'swOut3',
+    fDg1Rpm:'dg1Rpm',fDg1Kw:'dg1Kw',fDg1Exh:'dg1Exh',fDg1Lo:'dg1Lo',fDg1Fw:'dg1Fw',
+    fDg2Rpm:'dg2Rpm',fDg2Kw:'dg2Kw',fDg2Exh:'dg2Exh',fDg2Lo:'dg2Lo',fDg2Fw:'dg2Fw',
+    fAc1In:'ac1In',fAc1Out:'ac1Out',fAc2In:'ac2In',fAc2Out:'ac2Out',fAc3In:'ac3In',fAc3Out:'ac3Out',
+    fDp1:'dp1',fDp2:'dp2',fDp3:'dp3',fSea:'sea',fWind:'wind',
+    rNoon:'rNoon',oNoon:'oNoon',r2200:'r2200',o2200:'o2200',
+    r0400:'r0400',o0400:'o0400',r0800:'r0800',o0800:'o0800',
+    r1200:'r1200',o1200:'o1200',r1600:'r1600',o1600:'o1600',
+    r2000:'r2000',o2000:'o2000',r2100:'r2100',o2100:'o2100',
+    r2400:'r2400',o2400:'o2400',fOgWtAm:'ogWtAm',fOgWtPm:'ogWtPm'
+  };
+  Object.entries(map).forEach(([fid, rkey]) => sv(fid, r[rkey]));
+  updateSaveBar();
+
+  // Go to tab 1
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-revolutions').classList.add('active');
+  document.querySelectorAll('.tab-btn')[0].classList.add('active');
+  document.getElementById('saveBar').style.display = 'flex';
+  document.getElementById('watchSelector').style.display = 'flex';
+  showToast('Entry loaded for editing.', 'info');
+}
+
+function renderTable() {
+  let data = Store.get('logs');
+  const from = document.getElementById('rFrom')?.value;
+  const to = document.getElementById('rTo')?.value;
+  const watch = document.getElementById('rWatch')?.value;
+  if (from) data = data.filter(r => r.date >= from);
+  if (to)   data = data.filter(r => r.date <= to);
+  if (watch) data = data.filter(r => r.watch === watch);
+  const rc = document.getElementById('recCount');
+  if (rc) rc.textContent = `${data.length} record${data.length !== 1 ? 's' : ''}`;
+  updateRecBadge();
+  const wrap = document.getElementById('tableWrap');
+  if (!wrap) return;
+  if (!data.length) { wrap.innerHTML = `<div class="empty-state"><p>No entries yet. Select a watch period, fill in the tabs, and save.</p></div>`; return; }
+  wrap.innerHTML = `<table class="tbl">
+    <thead><tr><th>Date</th><th>Watch</th><th>RPM</th><th>Speed</th><th>Fuel Press.bef.</th><th>Fuel Press.aft.</th><th>LO Inlet</th><th>TC1 RPM</th><th>Scav.Press.</th><th>Scav.Temp.</th><th>DG1 kW</th><th>DG2 kW</th><th>Sea</th><th>O.o.W.(Noon)</th><th>Actions</th></tr></thead>
+    <tbody>${data.map(r => `<tr>
+      <td>${fmtDate(r.date)}</td>
+      <td><span class="badge b-amber">${r.watch}</span></td>
+      <td>${val(r.rpm)}</td><td>${r.speed != null ? r.speed + ' kn' : '—'}</td>
+      <td>${val(r.fuelPressBef)}</td><td>${val(r.fuelPressAft)}</td>
+      <td>${val(r.loInlet)}</td><td>${val(r.tcRpm1)}</td>
+      <td>${val(r.scavPress)}</td><td>${val(r.scavTemp)}</td>
+      <td>${val(r.dg1Kw)}</td><td>${val(r.dg2Kw)}</td>
+      <td>${val(r.sea)}</td><td>${val(r.oNoon)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary btn-sm" onclick="editRec('${r.id}')" style="padding:3px 7px;font-size:10px;">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="delRec('${r.id}')" style="padding:3px 7px;font-size:10px;margin-left:3px;">Del</button>
+      </td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function clearFilter() {
+  ['rFrom','rTo','rWatch'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  renderTable();
+}
+
+function goToRecords() {
+  const btn = document.querySelectorAll('.tab-btn');
+  const recBtn = [...btn].find(b => b.textContent.includes('All Records'));
+  if (recBtn) { switchTab('records', recBtn); recBtn.scrollIntoView({behavior:'smooth', inline:'center'}); }
+}
+
+function updateRecBadge() {
+  const count = Store.get('logs').length;
+  const b = document.getElementById('recBadge');
+  const sb = document.getElementById('sbBadge');
+  if (b) b.textContent = count;
+  if (sb) sb.textContent = count;
+}
+
+function editRec(id) { const r = Store.get('logs').find(x => x.id === id); if (r) loadEntry(r); }
+function delRec(id) { confirmDialog('Delete this watch entry?', () => { Store.remove('logs', id); renderTable(); updateRecBadge(); showToast('Deleted.', 'info'); }); }
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

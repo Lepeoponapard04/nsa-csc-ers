@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engine Watchkeeping Checklist</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<style>
+.checklist-header{background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.checklist-meta{font-family:var(--f-mono);font-size:10px;color:var(--text-dim);letter-spacing:.1em;}
+.checklist-meta span{color:var(--amber);}
+
+.cl-section{background:var(--panel);border:1px solid var(--border);border-radius:2px;margin-bottom:12px;overflow:hidden;position:relative;}
+.cl-section::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(212,145,58,.4),transparent);}
+.cl-section-head{background:rgba(212,145,58,.08);border-bottom:1px solid var(--border);padding:10px 16px;font-family:var(--f-head);font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--amber-lt);display:flex;align-items:center;justify-content:space-between;}
+.cl-section-head .qm-badge{font-family:var(--f-mono);font-size:9px;letter-spacing:.1em;background:var(--amber-dim);color:var(--amber);border:1px solid var(--border-act);padding:2px 8px;border-radius:1px;}
+
+.cl-table{width:100%;border-collapse:collapse;}
+.cl-table thead tr{background:rgba(212,145,58,.05);}
+.cl-table th{font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);padding:8px 12px;border-bottom:1px solid var(--border);text-align:center;font-weight:400;}
+.cl-table th.th-item{text-align:left;}
+.cl-table td{padding:9px 12px;border-bottom:1px solid var(--border-sub);vertical-align:middle;}
+.cl-table tr:last-child td{border-bottom:none;}
+.cl-table tr:hover td{background:rgba(212,145,58,.03);}
+
+.item-num{font-family:var(--f-mono);font-size:11px;color:var(--amber);min-width:28px;display:inline-block;}
+.item-text{font-family:var(--f-body);font-size:14px;color:var(--text-bright);}
+
+/* Checkbox styling */
+.cl-check{display:flex;align-items:center;justify-content:center;}
+.cl-check input[type="checkbox"]{display:none;}
+.cl-check label{width:22px;height:22px;border:1px solid rgba(212,145,58,.35);border-radius:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .18s;background:rgba(8,9,11,.6);flex-shrink:0;}
+.cl-check input:checked ~ label{background:var(--green);border-color:var(--green);box-shadow:0 0 8px rgba(58,170,106,.4);}
+.cl-check input:checked ~ label::after{content:'✓';color:#fff;font-size:13px;font-weight:bold;line-height:1;}
+
+.cl-check.no input:checked ~ label{background:var(--red);border-color:var(--red);box-shadow:0 0 8px rgba(204,68,68,.4);}
+.cl-check.no input:checked ~ label::after{content:'✗';}
+
+/* Remarks input */
+.cl-remarks{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(212,145,58,.15);outline:none;font-family:var(--f-body);font-size:13px;color:var(--text-bright);padding:3px 6px;transition:border-color .2s;}
+.cl-remarks:focus{border-bottom-color:var(--amber);}
+.cl-remarks::placeholder{color:rgba(90,100,116,.4);font-style:italic;}
+
+/* Progress bar */
+.progress-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-top:8px;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--amber-dk),var(--green));border-radius:2px;transition:width .5s cubic-bezier(.16,1,.3,1);}
+
+/* Signature section */
+.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;}
+.sig-card{background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:14px 16px;}
+.sig-title{font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;}
+.sig-row{margin-bottom:8px;}
+.sig-label{font-family:var(--f-mono);font-size:9px;color:var(--text-dim);letter-spacing:.1em;margin-bottom:4px;}
+.sig-input{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(212,145,58,.2);outline:none;font-family:var(--f-body);font-size:13px;color:var(--text-bright);padding:3px 4px;}
+.sig-input:focus{border-bottom-color:var(--amber);}
+
+/* Action bar */
+.action-bar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border-act);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;z-index:50;box-shadow:0 -4px 20px rgba(0,0,0,.5);}
+.progress-text{font-family:var(--f-mono);font-size:10px;color:var(--text-dim);letter-spacing:.08em;}
+.progress-text span{color:var(--amber-lt);}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content" style="display:flex;flex-direction:column;overflow:hidden;">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Engine Watchkeeping Checklist</div>
+        <span class="topbar-badge">REV. 02 MAY 2025</span>
+      </div>
+      <div class="topbar-right">
+        <span id="clock"></span>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:20px 24px;" id="clBody">
+
+      <!-- Header Info -->
+      <div class="checklist-header">
+        <div>
+          <div style="font-family:var(--f-head);font-size:18px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-lt);margin-bottom:4px;">Engine Watchkeeping Checklist</div>
+          <div class="checklist-meta">Department: <span>Engine Department</span> &nbsp;|&nbsp; Revision Date: <span>02 May 2025</span></div>
+          <div class="progress-bar mt12" style="width:300px;"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          <div class="progress-text mt8">Completed: <span id="progressText">0 / 0</span> items</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+            <label style="font-family:var(--f-mono);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber);">Date:</label>
+            <input type="date" class="f-ctrl" id="clDate" style="padding:5px 8px;width:150px;">
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="resetAll()">Reset All</button>
+          <button class="btn btn-primary btn-sm" onclick="saveChecklist()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Save
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION 1: REFRIGERATION SYSTEM -->
+      <div class="cl-section">
+        <div class="cl-section-head">
+          Refrigeration System
+          <span class="qm-badge">Quarter Master 1</span>
+        </div>
+        <table class="cl-table">
+          <thead><tr><th class="th-item" style="width:60%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+          <tbody id="s1"></tbody>
+        </table>
+      </div>
+
+      <!-- SECTION 2: NOON REPORT -->
+      <div class="cl-section">
+        <div class="cl-section-head">
+          Noon Report
+          <span class="qm-badge">Quarter Master 1</span>
+        </div>
+        <table class="cl-table">
+          <thead><tr><th class="th-item" style="width:60%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+          <tbody id="s2"></tbody>
+        </table>
+      </div>
+
+      <!-- SECTION 3: FRESH WATER GENERATOR -->
+      <div class="cl-section">
+        <div class="cl-section-head">
+          Fresh Water Generator
+          <span class="qm-badge">Quarter Master 2</span>
+        </div>
+        <table class="cl-table">
+          <thead><tr><th class="th-item" style="width:60%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+          <tbody id="s3"></tbody>
+        </table>
+      </div>
+
+      <!-- SECTION 4: TURBO GENERATOR -->
+      <div class="cl-section">
+        <div class="cl-section-head">Turbo Generator <span class="qm-badge">Quarter Master 3</span></div>
+        <table class="cl-table">
+          <thead><tr><th class="th-item" style="width:60%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+          <tbody id="s4"></tbody>
+        </table>
+      </div>
+
+      <!-- SECTION 5: OIL WATER SEPARATOR (OWS) -->
+      <div class="cl-section">
+        <div class="cl-section-head">Oil Water Separator <span class="qm-badge">Quarter Master 3</span></div>
+        <table class="cl-table">
+          <thead><tr><th class="th-item" style="width:60%;">Item</th><th style="width:70px;">YES</th><th style="width:70px;">NO</th><th>REMARKS</th></tr></thead>
+          <tbody id="s5"></tbody>
+        </table>
+      </div>
+
+      <!-- SIGNATURES -->
+      <div class="sig-grid mb16">
+        <div class="sig-card">
+          <div class="sig-title">Quarter Master 1</div>
+          <div class="sig-row"><div class="sig-label">Senior Duty</div><input type="text" class="sig-input" id="sig1Senior" placeholder="Full name"></div>
+          <div class="sig-row"><div class="sig-label">Junior Duty 1</div><input type="text" class="sig-input" id="sig1Junior1" placeholder="Full name"></div>
+          <div class="sig-row"><div class="sig-label">Junior Duty 2</div><input type="text" class="sig-input" id="sig1Junior2" placeholder="Full name"></div>
+        </div>
+        <div class="sig-card">
+          <div class="sig-title">Quarter Master 2</div>
+          <div class="sig-row"><div class="sig-label">Senior Duty</div><input type="text" class="sig-input" id="sig2Senior" placeholder="Full name"></div>
+          <div class="sig-row"><div class="sig-label">Junior Duty 1</div><input type="text" class="sig-input" id="sig2Junior1" placeholder="Full name"></div>
+          <div class="sig-row"><div class="sig-label">Junior Duty 2</div><input type="text" class="sig-input" id="sig2Junior2" placeholder="Full name"></div>
+        </div>
+        <div class="sig-card">
+          <div class="sig-title">Quarter Master 3</div>
+          <div class="sig-row"><div class="sig-label">Senior Duty</div><input type="text" class="sig-input" id="sig3Senior" placeholder="Full name"></div>
+          <div class="sig-row"><div class="sig-label">Junior Duty 1</div><input type="text" class="sig-input" id="sig3Junior1" placeholder="Full name"></div>
+          <div class="sig-row"><div class="sig-label">Junior Duty 2</div><input type="text" class="sig-input" id="sig3Junior2" placeholder="Full name"></div>
+        </div>
+      </div>
+
+      <!-- SAVED RECORDS -->
+      <div class="cl-section" id="savedRecordsPanel" style="width:100%;box-sizing:border-box;">
+        <div class="cl-section-head" style="justify-content:space-between;">
+          <span>📋 Saved Checklists</span>
+          <span id="savedCount" style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);font-weight:400;letter-spacing:.1em;"></span>
+        </div>
+        <div id="savedRecordsList" style="padding:12px 16px;width:100%;box-sizing:border-box;overflow-x:auto;"></div>
+      </div>
+
+    </div><!-- end scroll area -->
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <div class="progress-text">Progress: <span id="progressText2">0 / 0</span> items completed</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="resetAll()">Reset All</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.print()">Print</button>
+        <button class="btn btn-primary btn-sm" onclick="saveChecklist()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Save Checklist
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const user = Auth.require();
+renderSidebar('checklist');
+startClock('clock');
+// Use the persisted working date (set after a save) or default to today
+const _savedWorkingDate = localStorage.getItem('elb_checklist_workingDate');
+document.getElementById('clDate').value = _savedWorkingDate || todayISO();
+
+// ── Checklist Data ─────────────────────────────
+const SECTIONS = {
+  s1: [
+    'Open air fans',
+    'Open SW valve, receiver vapor, outlet, and inlet valve',
+    'Turn on SW pump 1 and LO circ. pump',
+    '"START" INHIBIT',
+    'Put temp. control on AUTO'
+  ],
+  s2: [
+    'Fill Out Noon Report Form before 12 midnight'
+  ],
+  s3: [
+    'Open FW inlet and outlet valve',
+    'Open ejector pump suction and overboard valves and heater feed valve',
+    'Turn on Vacuum control',
+    'Turn on SW ejector pump',
+    'When condenser level increases, put salinity control on AUTO',
+    'Turn on distillate pump'
+  ],
+  s4: [
+    'Set control to Auto for Exhaust Boiler Damper',
+    'Drain steam and condensate',
+    'Line up valves (stop valve and sealing steam)',
+    'Start Vacuum Pumps',
+    'Start Main Condensate',
+    'Set Sea Water Control Valve to 75%',
+    'Gradually admit steam to Turbine (Note: Watch out for T/G Vibration and Overspeed)'
+  ],
+  s5: [
+    'Set Oil Content Monitoring Alarm PPM to 12',
+    'Call Bridge for Ship\'s Position',
+    'Open dirty bilge water tank inlet and outlet valves',
+    'Open overboard discharge valve',
+    'Put pump control to MANUAL and Start',
+    'Log the Time Started, Level, Capacity (Ton/h)',
+    'Turn on EL. Heater',
+    'Put Sep. Operation on AUTO',
+    'Turn on Separator Pump and put pump control to AUTO',
+    'Stop OWS',
+    'Log the Time Stopped, Level & Ship\'s Position'
+  ]
+};
+
+// ── Render all sections ────────────────────────
+function renderSections() {
+  Object.entries(SECTIONS).forEach(([secId, items]) => {
+    const tbody = document.getElementById(secId);
+    if (!tbody) return;
+    tbody.innerHTML = items.map((item, idx) => `
+      <tr>
+        <td><span class="item-num">${idx+1}.</span> <span class="item-text">${item}</span></td>
+        <td>
+          <div class="cl-check">
+            <input type="checkbox" id="${secId}_yes_${idx}" onchange="onCheck('${secId}','${idx}','yes')">
+            <label for="${secId}_yes_${idx}"></label>
+          </div>
+        </td>
+        <td>
+          <div class="cl-check no">
+            <input type="checkbox" id="${secId}_no_${idx}" onchange="onCheck('${secId}','${idx}','no')">
+            <label for="${secId}_no_${idx}"></label>
+          </div>
+        </td>
+        <td><input type="text" class="cl-remarks" id="${secId}_rem_${idx}" placeholder="Remarks..."></td>
+      </tr>`).join('');
+  });
+  loadSaved();
+  updateProgress();
+}
+
+// ── Checkbox logic — YES/NO mutual exclusive ───
+function onCheck(sec, idx, type) {
+  const yes = document.getElementById(`${sec}_yes_${idx}`);
+  const no  = document.getElementById(`${sec}_no_${idx}`);
+  if (type === 'yes' && yes.checked) no.checked = false;
+  if (type === 'no'  && no.checked)  yes.checked = false;
+  updateProgress();
+}
+
+// ── Progress ───────────────────────────────────
+function updateProgress() {
+  let total = 0, done = 0;
+  Object.entries(SECTIONS).forEach(([secId, items]) => {
+    items.forEach((_, idx) => {
+      total++;
+      const yes = document.getElementById(`${secId}_yes_${idx}`);
+      const no  = document.getElementById(`${secId}_no_${idx}`);
+      if (yes?.checked || no?.checked) done++;
+    });
+  });
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent  = `${done} / ${total}`;
+  document.getElementById('progressText2').textContent = `${done} / ${total}`;
+}
+
+// ── Save ───────────────────────────────────────
+function saveChecklist() {
+  const date = document.getElementById('clDate').value;
+  if (!date) { showToast('Please select a date first.', 'error'); return; }
+  const data = { date, sections:{}, signatures:{} };
+
+  Object.entries(SECTIONS).forEach(([secId, items]) => {
+    data.sections[secId] = items.map((_, idx) => ({
+      yes: document.getElementById(`${secId}_yes_${idx}`)?.checked || false,
+      no:  document.getElementById(`${secId}_no_${idx}`)?.checked  || false,
+      rem: document.getElementById(`${secId}_rem_${idx}`)?.value   || ''
+    }));
+  });
+
+  data.signatures = {
+    s1Senior:  document.getElementById('sig1Senior').value,
+    s1Junior1: document.getElementById('sig1Junior1').value,
+    s1Junior2: document.getElementById('sig1Junior2').value,
+    s2Senior:  document.getElementById('sig2Senior').value,
+    s2Junior1: document.getElementById('sig2Junior1').value,
+    s2Junior2: document.getElementById('sig2Junior2').value,
+    s3Senior:  document.getElementById('sig3Senior').value,
+    s3Junior1: document.getElementById('sig3Junior1').value,
+    s3Junior2: document.getElementById('sig3Junior2').value,
+  };
+
+  // Count completed items
+  let total = 0, done = 0;
+  Object.entries(SECTIONS).forEach(([secId, items]) => {
+    items.forEach((_, idx) => {
+      total++;
+      if (data.sections[secId][idx].yes || data.sections[secId][idx].no) done++;
+    });
+  });
+  data.completed = done;
+  data.total = total;
+  data.savedAt = Date.now();
+
+  const key = 'elb_checklist_' + date;
+  localStorage.setItem(key, JSON.stringify(data));
+  showToast('Checklist saved for ' + fmtDate(date) + '.', 'success');
+  AutoDraft.clear('checklist');
+
+  // ── Auto-clear form after save ──
+  clearFormFields();
+  renderSavedRecords();
+}
+
+// ── Clear all fields & advance date by 1 day ──
+function clearFormFields() {
+  Object.entries(SECTIONS).forEach(([secId, items]) => {
+    items.forEach((_, idx) => {
+      const yes = document.getElementById(`${secId}_yes_${idx}`);
+      const no  = document.getElementById(`${secId}_no_${idx}`);
+      const rem = document.getElementById(`${secId}_rem_${idx}`);
+      if (yes) yes.checked = false;
+      if (no)  no.checked  = false;
+      if (rem) rem.value   = '';
+    });
+  });
+  ['sig1Senior','sig1Junior1','sig1Junior2','sig2Senior','sig2Junior1','sig2Junior2','sig3Senior','sig3Junior1','sig3Junior2'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  // Advance date to next day
+  const dateEl = document.getElementById('clDate');
+  if (dateEl && dateEl.value) {
+    const d = new Date(dateEl.value);
+    d.setDate(d.getDate() + 1);
+    dateEl.value = d.toISOString().slice(0, 10);
+  } else if (dateEl) {
+    dateEl.value = todayISO();
+  }
+  // Persist the advanced date so returning to this tab keeps the form empty
+  if (dateEl) localStorage.setItem('elb_checklist_workingDate', dateEl.value);
+  updateProgress();
+}
+
+// ── Render saved records list ──────────────────
+function renderSavedRecords() {
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('elb_checklist_') && k !== 'elb_checklist_workingDate').sort().reverse();
+  const count = document.getElementById('savedCount');
+  const list  = document.getElementById('savedRecordsList');
+  if (count) count.textContent = keys.length + ' record' + (keys.length !== 1 ? 's' : '');
+  if (!list) return;
+
+  if (!keys.length) {
+    list.innerHTML = `<div style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);font-style:italic;padding:8px 0;">No saved checklists yet. Fill in the form above and click Save.</div>`;
+    return;
+  }
+
+  list.innerHTML = `<table class="tbl" style="width:100%;table-layout:fixed;">
+    <colgroup>
+      <col style="width:14%">
+      <col style="width:18%">
+      <col style="width:22%">
+      <col style="width:28%">
+      <col style="width:18%">
+    </colgroup>
+    <thead><tr>
+      <th>Date</th><th>Completed</th><th>Saved At</th><th>QM1 Senior</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${keys.map(key => {
+      try {
+        const d = JSON.parse(localStorage.getItem(key));
+        const pct = d.total ? Math.round((d.completed/d.total)*100) : 0;
+        const savedAt = d.savedAt ? fmtDT(d.savedAt) : '—';
+        return `<tr>
+          <td><span style="font-family:var(--f-mono);color:var(--amber-lt);">${fmtDate(d.date)}</span></td>
+          <td>
+            <span style="font-family:var(--f-mono);font-size:11px;">${d.completed||0} / ${d.total||0}</span>
+            <span style="font-family:var(--f-mono);font-size:10px;color:${pct===100?'var(--green)':'var(--amber)'};margin-left:6px;">(${pct}%)</span>
+          </td>
+          <td style="font-family:var(--f-mono);font-size:11px;color:var(--text-dim);">${savedAt}</td>
+          <td style="font-family:var(--f-body);font-size:13px;">${d.signatures?.s1Senior||'—'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-secondary btn-sm" onclick="loadRecord('${key}')" style="padding:3px 8px;font-size:10px;">Load</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRecord('${key}')" style="padding:3px 8px;font-size:10px;margin-left:4px;">Del</button>
+          </td>
+        </tr>`;
+      } catch(e) { return ''; }
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Load a saved record back into form ─────────
+function loadRecord(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    document.getElementById('clDate').value = data.date || todayISO();
+    Object.entries(data.sections || {}).forEach(([secId, items]) => {
+      items.forEach((item, idx) => {
+        const yes = document.getElementById(`${secId}_yes_${idx}`);
+        const no  = document.getElementById(`${secId}_no_${idx}`);
+        const rem = document.getElementById(`${secId}_rem_${idx}`);
+        if (yes) yes.checked = item.yes;
+        if (no)  no.checked  = item.no;
+        if (rem) rem.value   = item.rem || '';
+      });
+    });
+    const s = data.signatures || {};
+    ['sig1Senior','sig1Junior1','sig1Junior2','sig2Senior','sig2Junior1','sig2Junior2','sig3Senior','sig3Junior1','sig3Junior2'].forEach(id => {
+      const key2 = id.replace('sig','s');
+      const el = document.getElementById(id);
+      if (el && s[key2]) el.value = s[key2];
+    });
+    updateProgress();
+    // Scroll to top of form
+    document.getElementById('clBody').scrollTo({top:0,behavior:'smooth'});
+    showToast('Record loaded for ' + fmtDate(data.date) + '.', 'info');
+  } catch(e) { showToast('Could not load record.', 'error'); }
+}
+
+// ── Delete a saved record ──────────────────────
+function deleteRecord(key) {
+  confirmDialog('Delete this saved checklist? This cannot be undone.', () => {
+    localStorage.removeItem(key);
+    renderSavedRecords();
+    showToast('Record deleted.', 'info');
+  });
+}
+
+// ── Load saved ─────────────────────────────────
+function loadSaved() {
+  const date = document.getElementById('clDate').value;
+  const key  = 'elb_checklist_' + (date || todayISO());
+  const raw  = localStorage.getItem(key);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    Object.entries(data.sections || {}).forEach(([secId, items]) => {
+      items.forEach((item, idx) => {
+        const yes = document.getElementById(`${secId}_yes_${idx}`);
+        const no  = document.getElementById(`${secId}_no_${idx}`);
+        const rem = document.getElementById(`${secId}_rem_${idx}`);
+        if (yes) yes.checked = item.yes;
+        if (no)  no.checked  = item.no;
+        if (rem) rem.value   = item.rem || '';
+      });
+    });
+    const s = data.signatures || {};
+    ['sig1Senior','sig1Junior1','sig1Junior2','sig2Senior','sig2Junior1','sig2Junior2','sig3Senior','sig3Junior1','sig3Junior2'].forEach(id => {
+      const key2 = id.replace('sig','s').replace('Senior','Senior').replace('Junior','Junior');
+      const el = document.getElementById(id);
+      if (el && s[id.replace('sig','s')]) el.value = s[id.replace('sig','s')];
+    });
+    updateProgress();
+  } catch(e) { /* silent */ }
+}
+
+// ── Reset ──────────────────────────────────────
+function resetAll() {
+  confirmDialog('Reset all checkboxes and remarks? This will not delete saved data.', () => {
+    clearFormFields();
+    showToast('Checklist reset.', 'info');
+  });
+}
+
+// Date change reloads saved data
+document.getElementById('clDate').addEventListener('change', () => {
+  clearFormFields();
+  loadSaved();
+  updateProgress();
+});
+
+renderSections();
+renderSavedRecords();
+AutoDraft.init('checklist');
+</script>
+
+<!-- ── Watch Schedule Popup ─────────────────────────────────────── -->
+<div class="modal-overlay hidden" id="watchModal" style="z-index:200;">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <div class="modal-title" id="watchModalTitle">⏰ Watch Schedule — QM1 (2200H–0000H)</div>
+      <button class="modal-close" onclick="closeWatchModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);margin-bottom:16px;font-style:italic;" id="watchModalDesc">
+        Watch time has started. Please enter the personnel on duty for this watch.
+      </p>
+      <div class="form-row fr1 mb12">
+        <div class="form-group">
+          <label class="f-label">Senior Duty</label>
+          <input type="text" class="f-ctrl" id="wSenior" placeholder="Full name">
+        </div>
+      </div>
+      <div class="form-row fr2 mb12">
+        <div class="form-group">
+          <label class="f-label">Junior Duty 1</label>
+          <input type="text" class="f-ctrl" id="wJunior1" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label class="f-label">Junior Duty 2</label>
+          <input type="text" class="f-ctrl" id="wJunior2" placeholder="Full name">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" onclick="closeWatchModal()">Skip</button>
+      <button class="btn btn-primary btn-sm" onclick="applyWatchPersonnel()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Apply to Form
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Watch Schedule Auto-Popup ──────────────────────────────────────
+// QM1: 2200–0000, QM2: 0000–0200, QM3: 0200–0400
+// Rule: as long as it is still within a watch timeframe AND the
+// corresponding name slots are all empty, the popup will show every
+// time the page is opened or the tab is focused.
+
+const WATCH_SCHEDULE = [
+  { qm: 1, fromH: 22, toH: 24, label: 'QM1 (2200H – 0000H)', sigPrefix: 'sig1' },
+  { qm: 2, fromH:  0, toH:  2, label: 'QM2 (0000H – 0200H)', sigPrefix: 'sig2' },
+  { qm: 3, fromH:  2, toH:  4, label: 'QM3 (0200H – 0400H)', sigPrefix: 'sig3' },
+];
+
+let _watchCurrentQM = null;
+
+// Returns the active watch for the current time, or null if none
+function _getActiveWatch() {
+  const h = new Date().getHours(); // 0-23
+  for (const w of WATCH_SCHEDULE) {
+    // toH:24 means we treat it as 0 (midnight boundary)
+    const inRange = w.toH === 24 ? h >= w.fromH : (h >= w.fromH && h < w.toH);
+    if (inRange) return w;
+  }
+  return null;
+}
+
+// Returns true if ALL three name slots for this QM are empty
+function _qmSlotsEmpty(watch) {
+  const p = watch.sigPrefix;
+  const s  = document.getElementById(p + 'Senior');
+  const j1 = document.getElementById(p + 'Junior1');
+  const j2 = document.getElementById(p + 'Junior2');
+  return (!s || !s.value.trim()) &&
+         (!j1 || !j1.value.trim()) &&
+         (!j2 || !j2.value.trim());
+}
+
+function openWatchModal(watch) {
+  _watchCurrentQM = watch;
+  document.getElementById('watchModalTitle').textContent = '⏰ Watch Schedule — ' + watch.label;
+  document.getElementById('watchModalDesc').textContent =
+    'Active watch period. No personnel assigned yet — please enter the crew on duty for ' + watch.label + '.';
+  document.getElementById('wSenior').value  = '';
+  document.getElementById('wJunior1').value = '';
+  document.getElementById('wJunior2').value = '';
+  document.getElementById('watchModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('wSenior').focus(), 120);
+}
+
+function closeWatchModal() {
+  document.getElementById('watchModal').classList.add('hidden');
+  _watchCurrentQM = null;
+}
+
+function applyWatchPersonnel() {
+  if (!_watchCurrentQM) return;
+  const prefix  = _watchCurrentQM.sigPrefix;
+  const senior  = document.getElementById('wSenior').value.trim();
+  const junior1 = document.getElementById('wJunior1').value.trim();
+  const junior2 = document.getElementById('wJunior2').value.trim();
+
+  // Only fill fields that have a value typed
+  if (senior)  { const el = document.getElementById(prefix + 'Senior');  if (el) el.value = senior; }
+  if (junior1) { const el = document.getElementById(prefix + 'Junior1'); if (el) el.value = junior1; }
+  if (junior2) { const el = document.getElementById(prefix + 'Junior2'); if (el) el.value = junior2; }
+
+  showToast('Personnel applied to ' + _watchCurrentQM.label + ' slots.', 'success');
+  closeWatchModal();
+}
+
+// ── Core check: show popup if active watch slots are still empty ───
+function _checkWatchTime() {
+  // Don't stack a second modal on top of an open one
+  if (!document.getElementById('watchModal').classList.contains('hidden')) return;
+  const watch = _getActiveWatch();
+  if (watch && _qmSlotsEmpty(watch)) {
+    openWatchModal(watch);
+  }
+}
+
+// Run on page load (after a short delay so sections render first)
+setTimeout(_checkWatchTime, 1000);
+
+// Re-check every 60 seconds (catches the transition from one watch to the next)
+setInterval(_checkWatchTime, 60000);
+
+// Re-check whenever the user returns to this tab
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    setTimeout(_checkWatchTime, 500);
+  }
+});
+
+// Close modal on overlay click
+document.getElementById('watchModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('watchModal')) closeWatchModal();
+});
+</script>
+  .sidebar,.topbar,.action-bar{display:none!important;}
+  .main-content{width:100%!important;}
+  body{background:white!important;color:black!important;}
+  .cl-section{border:1px solid #ccc!important;background:white!important;}
+  .cl-section-head{background:#f0f0f0!important;color:#000!important;}
+  .cl-table th,.cl-table td{color:#000!important;border-color:#ccc!important;}
+  .item-text{color:#000!important;}
+  .sig-card{border:1px solid #ccc!important;background:white!important;}
+}
+</style>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Logbook Summary</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<style>
+/* ── Folder Cards ── */
+.folder{background:var(--panel);border:1px solid var(--border);border-radius:2px;margin-bottom:10px;overflow:hidden;position:relative;transition:box-shadow .2s;}
+.folder::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(212,145,58,.5),transparent);}
+.folder:hover{box-shadow:0 2px 16px rgba(0,0,0,.3);}
+
+.folder-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;user-select:none;gap:12px;}
+.folder-head:hover{background:rgba(212,145,58,.04);}
+.folder-date{font-family:var(--f-head);font-size:15px;font-weight:700;letter-spacing:.1em;color:var(--amber-lt);text-transform:uppercase;}
+.folder-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.mod-badge{font-family:var(--f-mono);font-size:9px;letter-spacing:.08em;padding:2px 8px;border-radius:1px;border:1px solid;}
+.mod-badge.present { background:rgba(58,170,106,.12); color:var(--green);   border-color:rgba(58,170,106,.3); }
+.mod-badge.missing  { background:rgba(90,100,116,.08); color:var(--text-dim);border-color:var(--border); }
+.folder-chevron{font-size:11px;color:var(--amber);transition:transform .25s;flex-shrink:0;}
+.folder-chevron.open{transform:rotate(90deg);}
+.folder-meta{font-family:var(--f-mono);font-size:9px;color:var(--text-dim);letter-spacing:.08em;white-space:nowrap;}
+
+/* ── Folder Body ── */
+.folder-body{display:none;border-top:1px solid var(--border);}
+.folder-body.open{display:block;}
+.module-row{border-bottom:1px solid var(--border-sub);padding:14px 18px;}
+.module-row:last-child{border-bottom:none;}
+.module-title{font-family:var(--f-head);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.module-title .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex-shrink:0;}
+.module-title .dot.green{background:var(--green);}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;}
+.summary-item{background:var(--surface2);border:1px solid var(--border-sub);border-radius:1px;padding:8px 10px;}
+.summary-label{font-family:var(--f-mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:3px;}
+.summary-value{font-family:var(--f-body);font-size:13px;color:var(--text-bright);}
+.summary-value.dim{color:var(--text-dim);font-style:italic;}
+.progress-pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:11px;background:rgba(212,145,58,.08);border:1px solid var(--border-act);border-radius:1px;padding:3px 10px;}
+.progress-pill .pct{color:var(--green);}
+.progress-pill .pct.warn{color:var(--amber);}
+.no-entry{font-family:var(--f-body);font-size:13px;color:var(--text-dim);font-style:italic;padding:4px 0;}
+
+/* ── ROB table inside folder ── */
+.rob-mini{width:100%;border-collapse:collapse;margin-top:8px;}
+.rob-mini th{font-family:var(--f-mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);padding:4px 8px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;background:rgba(212,145,58,.05);}
+.rob-mini td{font-family:var(--f-mono);font-size:11px;color:var(--text-bright);padding:5px 8px;border-bottom:1px solid var(--border-sub);}
+.rob-mini tr:last-child td{border-bottom:none;}
+.rob-mini td.cat{color:var(--amber);font-size:10px;}
+
+/* ── Empty state ── */
+.empty-state{text-align:center;padding:60px 24px;color:var(--text-dim);}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:.4;}
+.empty-title{font-family:var(--f-head);font-size:16px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--amber-lt);margin-bottom:8px;}
+.empty-sub{font-family:var(--f-body);font-size:13px;line-height:1.6;}
+
+/* ── Toolbar ── */
+.summary-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.summary-toolbar input{background:rgba(8,9,11,.8);border:1px solid var(--border);border-radius:2px;padding:6px 12px;color:var(--text-bright);font-family:var(--f-mono);font-size:12px;outline:none;width:180px;}
+.summary-toolbar input:focus{border-color:var(--amber);}
+.stat-pill{font-family:var(--f-mono);font-size:10px;color:var(--text-dim);background:var(--surface2);border:1px solid var(--border);border-radius:1px;padding:4px 10px;letter-spacing:.06em;}
+.stat-pill span{color:var(--amber-lt);}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="topbar">
+      <div class="topbar-left"><div class="topbar-title">Daily Logbook</div><span class="topbar-badge">Summary View</span></div>
+      <div class="topbar-right"><span id="clock"></span></div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:20px 24px;" id="summaryBody">
+
+      <div class="summary-toolbar">
+        <input type="text" id="searchInput" placeholder="Search date, port, voyage..." oninput="renderFolders()">
+        <div class="stat-pill">Total Days: <span id="statDays">0</span></div>
+        <div class="stat-pill">Watch Checklists: <span id="statCL">0</span></div>
+        <div class="stat-pill">Noon Reports: <span id="statNR">0</span></div>
+        <div class="stat-pill">Arrivals: <span id="statAR">0</span></div>
+        <div class="stat-pill">Departures: <span id="statDEP">0</span></div>
+        <div class="stat-pill">SOSP/EOSP: <span id="statSE">0</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="renderFolders()" style="margin-left:auto;">↺ Refresh</button>
+      </div>
+
+      <div id="foldersContainer"></div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const user = Auth.require();
+renderSidebar('daily-summary');
+startClock('clock');
+
+// ── Module definitions ─────────────────────────
+const MODULES = [
+  { key:'checklist', prefix:'elb_checklist_', label:'Watch Checklist',    color:'present' },
+  { key:'noon',      prefix:'elb_noon_',      label:'Noon Report',        color:'present' },
+  { key:'arrival',   prefix:'elb_arrival_',   label:'Arrival Checklist',  color:'present' },
+  { key:'departure', prefix:'elb_departure_', label:'Departure Checklist',color:'present' },
+  { key:'sosp',      prefix:'elb_sosp_',      label:'SOSP / EOSP Log',    color:'present' },
+];
+
+// Keys to skip (working date trackers, not actual records)
+const SKIP_KEYS = ['elb_checklist_workingDate','elb_noon_workingDate','elb_arrival_workingDate','elb_departure_workingDate','elb_sosp_workingDate'];
+
+// ── Collect all dates with at least one entry ─
+function collectDates() {
+  const dateMap = {}; // date -> { checklist, noon, arrival, departure, sosp }
+  Object.keys(localStorage).forEach(k => {
+    if (SKIP_KEYS.includes(k)) return;
+    const mod = MODULES.find(m => k.startsWith(m.prefix));
+    if (!mod) return;
+    const date = k.replace(mod.prefix, '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return; // must be YYYY-MM-DD
+    if (!dateMap[date]) dateMap[date] = {};
+    try { dateMap[date][mod.key] = JSON.parse(localStorage.getItem(k)); } catch(e) {}
+  });
+  return dateMap;
+}
+
+// ── Render all folders ─────────────────────────
+function renderFolders() {
+  const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+  const dateMap = collectDates();
+  const dates = Object.keys(dateMap).sort().reverse();
+
+  // Stats
+  let sCL=0, sNR=0, sAR=0, sDEP=0, sSE=0;
+  dates.forEach(d => {
+    if (dateMap[d].checklist) sCL++;
+    if (dateMap[d].noon)      sNR++;
+    if (dateMap[d].arrival)   sAR++;
+    if (dateMap[d].departure) sDEP++;
+    if (dateMap[d].sosp)      sSE++;
+  });
+  document.getElementById('statDays').textContent = dates.length;
+  document.getElementById('statCL').textContent   = sCL;
+  document.getElementById('statNR').textContent   = sNR;
+  document.getElementById('statAR').textContent   = sAR;
+  document.getElementById('statDEP').textContent  = sDEP;
+  document.getElementById('statSE').textContent   = sSE;
+
+  const container = document.getElementById('foldersContainer');
+
+  if (!dates.length) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📂</div>
+      <div class="empty-title">No Entries Yet</div>
+      <div class="empty-sub">Folders will appear here automatically once you save entries in<br>Watch Checklist, Noon Report, Arrival, Departure, or SOSP/EOSP Log.</div>
+    </div>`;
+    return;
+  }
+
+  // Filter by search
+  const filtered = dates.filter(date => {
+    if (!query) return true;
+    const d = dateMap[date];
+    const haystack = [
+      fmtDate(date),
+      date,
+      d.noon?.nVoyage, d.noon?.nSigDuty, d.noon?.nSigChief,
+      d.arrival?.port, d.arrival?.voyage, d.arrival?.sigDuty,
+      d.departure?.port, d.departure?.voyage, d.departure?.sigDuty,
+      d.sosp?.lPortFrom, d.sosp?.lPortTo, d.sosp?.lVoyage,
+    ].filter(Boolean).join(' ').toLowerCase();
+    return haystack.includes(query);
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <div class="empty-title">No Results</div>
+      <div class="empty-sub">No entries matched "<strong>${query}</strong>".</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(date => buildFolder(date, dateMap[date])).join('');
+}
+
+// ── Build one folder card ──────────────────────
+function buildFolder(date, data) {
+  const id = 'folder_' + date.replace(/-/g,'_');
+  const badges = MODULES.map(m =>
+    `<span class="mod-badge ${data[m.key] ? 'present' : 'missing'}">${m.label}</span>`
+  ).join('');
+
+  // Count how many modules have entries
+  const count = MODULES.filter(m => data[m.key]).length;
+  const savedTimes = MODULES.map(m => data[m.key]?.savedAt).filter(Boolean);
+  const lastSaved = savedTimes.length ? Math.max(...savedTimes) : null;
+
+  return `
+  <div class="folder" id="${id}">
+    <div class="folder-head" onclick="toggleFolder('${id}')">
+      <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:0;">
+        <div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-linecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div>
+          <div class="folder-date">${fmtDate(date)}</div>
+          <div class="folder-meta">${count} of ${MODULES.length} modules recorded${lastSaved ? ' · Last saved ' + fmtDT(lastSaved) : ''}</div>
+        </div>
+      </div>
+      <div class="folder-badges">${badges}</div>
+      <div class="folder-chevron" id="${id}_chev">▶</div>
+    </div>
+    <div class="folder-body" id="${id}_body">
+      ${buildChecklistSummary(data.checklist)}
+      ${buildNoonSummary(data.noon)}
+      ${buildArrivalSummary(data.arrival)}
+      ${buildDepartureSummary(data.departure)}
+      ${buildSospSummary(data.sosp)}
+    </div>
+  </div>`;
+}
+
+function toggleFolder(id) {
+  const body = document.getElementById(id + '_body');
+  const chev = document.getElementById(id + '_chev');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chev.classList.toggle('open', !isOpen);
+}
+
+// ── Watch Checklist summary ────────────────────
+function buildChecklistSummary(d) {
+  if (!d) return moduleBlock('Watch Checklist', false, `<div class="no-entry">No entry for this date.</div>`);
+  const pct = d.total ? Math.round((d.completed/d.total)*100) : 0;
+  const pctClass = pct === 100 ? 'pct' : 'pct warn';
+  return moduleBlock('Watch Checklist', true, `
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="progress-pill">
+        Completed: <span class="${pctClass}">${d.completed||0}/${d.total||0} (${pct}%)</span>
+      </div>
+      ${d.savedAt ? `<div style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);">Saved: ${fmtDT(d.savedAt)}</div>` : ''}
+    </div>
+    <div class="summary-grid" style="margin-top:10px;">
+      ${sigItem('QM1 Senior', d.signatures?.s1Senior)}
+      ${sigItem('QM1 Junior 1', d.signatures?.s1Junior1)}
+      ${sigItem('QM1 Junior 2', d.signatures?.s1Junior2)}
+      ${sigItem('QM2 Senior', d.signatures?.s2Senior)}
+      ${sigItem('QM2 Junior 1', d.signatures?.s2Junior1)}
+      ${sigItem('QM2 Junior 2', d.signatures?.s2Junior2)}
+      ${sigItem('QM3 Senior', d.signatures?.s3Senior)}
+      ${sigItem('QM3 Junior 1', d.signatures?.s3Junior1)}
+      ${sigItem('QM3 Junior 2', d.signatures?.s3Junior2)}
+    </div>`);
+}
+
+// ── Noon Report summary ────────────────────────
+function buildNoonSummary(d) {
+  if (!d) return moduleBlock('Noon Report', false, `<div class="no-entry">No entry for this date.</div>`);
+  return moduleBlock('Noon Report', true, `
+    <div class="summary-grid">
+      ${summaryItem('Voyage No.', d.nVoyage)}
+      ${summaryItem('Speed', d.nSpeed ? d.nSpeed + ' kn' : null)}
+      ${summaryItem('RPM', d.nRpm)}
+      ${summaryItem('Sea Condition', d.nSea)}
+      ${summaryItem('Distance to Dest.', d.nDist ? d.nDist + ' nm' : null)}
+      ${summaryItem('Rev Counter', d.nRevCounter)}
+      ${summaryItem('Duty Engineer', d.nSigDuty)}
+      ${summaryItem('Chief Engineer', d.nSigChief)}
+    </div>
+    ${robTable([
+      ['Main L.O. Sump Tk.', d.nLoSump],['Camshaft L.O. Tk.', d.nLoCam],['ME Cyl. L.O. Stor. Tk.', d.nLoCylStor],['ME Cyl. L.O. Tk.', d.nLoCyl],
+      ['H.F.O. Serv. Tk.', d.nFoHfoServ],['H.F.O. Sett. Tk. 1', d.nFoHfoSett1],['H.F.O. Sett. Tk. 2', d.nFoHfoSett2],
+      ['Bunker Aft', d.nFoBunkAft],['Bunker Port', d.nFoBunkPort],['Bunker SB', d.nFoBunkSb],['Bunker Fwd', d.nFoBunkFwd],
+      ['Distilled F.W.', d.nFwDistilled],['Hydrophore', d.nFwHydro],
+    ])}`);
+}
+
+// ── Arrival Checklist summary ──────────────────
+function buildArrivalSummary(d) {
+  if (!d) return moduleBlock('Arrival Checklist', false, `<div class="no-entry">No entry for this date.</div>`);
+  const pct = d.total ? Math.round((d.completed/d.total)*100) : 0;
+  const pctClass = pct === 100 ? 'pct' : 'pct warn';
+  return moduleBlock('Arrival Checklist', true, `
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="progress-pill">Completed: <span class="${pctClass}">${d.completed||0}/${d.total||0} (${pct}%)</span></div>
+    </div>
+    <div class="summary-grid" style="margin-top:10px;">
+      ${summaryItem('Port of Call', d.port)}
+      ${summaryItem('Voyage No.', d.voyage)}
+      ${summaryItem('1-Hour Notice', d.notice)}
+      ${summaryItem('Duty Engineer', d.sigDuty)}
+      ${summaryItem('Chief Engineer', d.sigChief)}
+      ${d.remarks ? summaryItem('Remarks', d.remarks) : ''}
+    </div>`);
+}
+
+// ── Departure Checklist summary ────────────────
+function buildDepartureSummary(d) {
+  if (!d) return moduleBlock('Departure Checklist', false, `<div class="no-entry">No entry for this date.</div>`);
+  const pct = d.total ? Math.round((d.completed/d.total)*100) : 0;
+  const pctClass = pct === 100 ? 'pct' : 'pct warn';
+  return moduleBlock('Departure Checklist', true, `
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="progress-pill">Completed: <span class="${pctClass}">${d.completed||0}/${d.total||0} (${pct}%)</span></div>
+    </div>
+    <div class="summary-grid" style="margin-top:10px;">
+      ${summaryItem('Port / Destination', d.port)}
+      ${summaryItem('Voyage No.', d.voyage)}
+      ${summaryItem('1-Hour Notice', d.notice)}
+      ${summaryItem('Duty Engineer', d.sigDuty)}
+      ${summaryItem('Chief Engineer', d.sigChief)}
+      ${d.remarks ? summaryItem('Remarks', d.remarks) : ''}
+    </div>`);
+}
+
+// ── SOSP/EOSP summary ──────────────────────────
+function buildSospSummary(d) {
+  if (!d) return moduleBlock('SOSP / EOSP Log', false, `<div class="no-entry">No entry for this date.</div>`);
+  return moduleBlock('SOSP / EOSP Log', true, `
+    <div class="summary-grid">
+      ${summaryItem('Voyage No.', d.lVoyage)}
+      ${summaryItem('Port From', d.lPortFrom)}
+      ${summaryItem('Port To', d.lPortTo)}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:6px;">SOSP (Departure)</div>
+        <div class="summary-grid" style="grid-template-columns:1fr;">
+          ${summaryItem('Date', fmtDate(d.sDate))} ${summaryItem('Time', d.sTime)}
+          ${summaryItem('Speed', d.sSpeed ? d.sSpeed + ' kn' : null)} ${summaryItem('RPM', d.sRpm)}
+          ${summaryItem('Course', d.sCourse)} ${summaryItem('Rev Counter', d.sRevCounter)}
+        </div>
+        ${robTable([
+          ['Main L.O. Sump', d.sLoSump],['H.F.O. Serv. Tk.', d.sFoServ],
+          ['Bunker Aft', d.sFoBunkAft],['Bunker Port', d.sFoBunkPort],['Bunker SB', d.sFoBunkSb],
+          ['Distilled F.W.', d.sFwDistilled],['Hydrophore', d.sFwHydro],
+        ])}
+      </div>
+      <div>
+        <div style="font-family:var(--f-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:6px;">EOSP (Arrival)</div>
+        <div class="summary-grid" style="grid-template-columns:1fr;">
+          ${summaryItem('Date', fmtDate(d.eDate))} ${summaryItem('Time', d.eTime)}
+          ${summaryItem('Speed', d.eSpeed ? d.eSpeed + ' kn' : null)} ${summaryItem('RPM', d.eRpm)}
+          ${summaryItem('Course', d.eCourse)} ${summaryItem('Rev Counter', d.eRevCounter)}
+        </div>
+        ${robTable([
+          ['Main L.O. Sump', d.eLoSump],['H.F.O. Serv. Tk.', d.eFoServ],
+          ['Bunker Aft', d.eFoBunkAft],['Bunker Port', d.eFoBunkPort],['Bunker SB', d.eFoBunkSb],
+          ['Distilled F.W.', d.eFwDistilled],['Hydrophore', d.eFwHydro],
+        ])}
+      </div>
+    </div>`);
+}
+
+// ── Helper: module block wrapper ──────────────
+function moduleBlock(title, hasEntry, content) {
+  return `<div class="module-row">
+    <div class="module-title">
+      <span class="dot ${hasEntry ? 'green' : ''}"></span>
+      ${title}
+      ${hasEntry ? '' : '<span style="font-family:var(--f-mono);font-size:9px;color:var(--text-dim);font-weight:400;letter-spacing:.08em;">— NO ENTRY</span>'}
+    </div>
+    ${content}
+  </div>`;
+}
+
+// ── Helper: single summary field ──────────────
+function summaryItem(label, value) {
+  const display = value && String(value).trim() && value !== '—' ? String(value) : null;
+  return `<div class="summary-item">
+    <div class="summary-label">${label}</div>
+    <div class="summary-value ${display ? '' : 'dim'}">${display || '—'}</div>
+  </div>`;
+}
+
+// ── Helper: signature field ────────────────────
+function sigItem(label, value) {
+  return summaryItem(label, value);
+}
+
+// ── Helper: compact ROB mini-table ────────────
+function robTable(rows) {
+  const hasAny = rows.some(([,v]) => v && String(v).trim());
+  if (!hasAny) return '';
+  return `<table class="rob-mini" style="margin-top:8px;">
+    <thead><tr><th>Tank</th><th>ROB</th></tr></thead>
+    <tbody>
+    ${rows.map(([label, val]) => {
+      const v = val && String(val).trim() ? String(val) : '—';
+      return `<tr><td class="cat">${label}</td><td>${v}</td></tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Initial render ─────────────────────────────
+renderFolders();
+</script>
+
+<style>
+@media print {
+  .sidebar,.topbar,.summary-toolbar{display:none!important;}
+  .main-content{width:100%!important;}
+  body{background:white!important;color:black!important;}
+  .folder{border:1px solid #ccc!important;background:white!important;page-break-inside:avoid;}
+  .folder-body{display:block!important;}
+  .folder-head{background:#f5f5f5!important;}
+  .folder-date{color:#000!important;}
+  .module-title{color:#000!important;}
+}
+</style>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+  <!-- PWA -->
+  <meta name="theme-color" content="#003087">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NSA-CSC ERS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Noon Report Form</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+<style>
+.nr-card{background:var(--panel);border:1px solid var(--border);border-radius:2px;padding:20px 24px;margin-bottom:12px;position:relative;}
+.nr-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(212,145,58,.4),transparent);}
+.nr-section-title{font-family:var(--f-head);font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-lt);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.nr-field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;}
+.nr-label{font-family:var(--f-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);}
+.nr-input{background:rgba(8,9,11,.8);border:none;border-bottom:1px solid rgba(212,145,58,.25);border-radius:0;padding:8px 4px;color:var(--text-bright);font-family:var(--f-mono);font-size:13px;outline:none;transition:border-color .2s;width:100%;}
+.nr-input:focus{border-bottom-color:var(--amber);background:rgba(212,145,58,.04);}
+.nr-input::placeholder{color:rgba(90,100,116,.4);font-style:italic;}
+.rob-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.rob-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border-sub);}
+.rob-row:last-child{border-bottom:none;}
+.rob-cat{font-family:var(--f-mono);font-size:10px;color:var(--amber);padding:8px 12px;border-right:1px solid var(--border-sub);background:rgba(212,145,58,.03);display:flex;align-items:center;letter-spacing:.06em;}
+.rob-val input{width:100%;background:transparent;border:none;outline:none;padding:8px 12px;font-family:var(--f-mono);font-size:12px;color:var(--text-bright);}
+.rob-val input:focus{background:rgba(212,145,58,.04);}
+.rob-val input::placeholder{color:rgba(90,100,116,.35);font-style:italic;}
+.rob-header{background:rgba(212,145,58,.08);padding:8px 12px;font-family:var(--f-head);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);border-bottom:1px solid var(--border);grid-column:1/-1;}
+.sig-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:16px;}
+.sig-box{background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:14px;}
+.sig-lbl{font-family:var(--f-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;}
+.sig-inp{width:100%;background:transparent;border:none;border-bottom:1px solid rgba(212,145,58,.2);outline:none;font-family:var(--f-body);font-size:13px;color:var(--text-bright);padding:4px 2px;}
+.sig-inp:focus{border-bottom-color:var(--amber);}
+.action-bar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border-act);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;z-index:50;box-shadow:0 -4px 20px rgba(0,0,0,.5);}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main-content" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="topbar">
+      <div class="topbar-left"><div class="topbar-title">Daily Noon Report Form</div><span class="topbar-badge">Engine Department</span></div>
+      <div class="topbar-right"><span id="clock"></span></div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:20px 24px;">
+
+      <!-- Header fields -->
+      <div class="nr-card">
+        <div class="nr-section-title">Vessel & Voyage Information</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+          <div class="nr-field"><label class="nr-label">Ship's Name</label><input type="text" class="nr-input" id="nShip" placeholder="M.V. ..."></div>
+          <div class="nr-field"><label class="nr-label">Voyage No.</label><input type="text" class="nr-input" id="nVoyage" placeholder="—"></div>
+          <div class="nr-field"><label class="nr-label">Date (DD/MM/YYYY)</label><input type="date" class="nr-input" id="nDate"></div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="nr-card">
+        <div class="nr-section-title">Navigation Data</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;">
+          <div class="nr-field"><label class="nr-label">Latitude</label><input type="text" class="nr-input" id="nLat" placeholder="00°00'N"></div>
+          <div class="nr-field"><label class="nr-label">Longitude</label><input type="text" class="nr-input" id="nLon" placeholder="000°00'E"></div>
+          <div class="nr-field"><label class="nr-label">Present Course</label><input type="text" class="nr-input" id="nCourse" placeholder="000°"></div>
+          <div class="nr-field"><label class="nr-label">Average Speed (since start of passage)</label><input type="number" step="0.01" class="nr-input" id="nSpeed" placeholder="knots"></div>
+          <div class="nr-field"><label class="nr-label">Average RPM</label><input type="number" class="nr-input" id="nRpm" placeholder="RPM"></div>
+          <div class="nr-field"><label class="nr-label">Sea and Swell Condition</label><input type="text" class="nr-input" id="nSea" placeholder="e.g. Moderate / BF4"></div>
+          <div class="nr-field"><label class="nr-label">Distance from Next Destination</label><input type="number" step="0.1" class="nr-input" id="nDist" placeholder="nm"></div>
+          <div class="nr-field"><label class="nr-label">ETA to Next Port of Call</label><input type="datetime-local" class="nr-input" id="nEta"></div>
+          <div class="nr-field"><label class="nr-label">Revolution Counter (11:55 PM)</label><input type="number" class="nr-input" id="nRevCounter" placeholder="0"></div>
+        </div>
+      </div>
+
+      <!-- ROB -->
+      <div class="nr-card">
+        <div class="nr-section-title">Remaining On Board (ROB)</div>
+        <div style="border:1px solid var(--border);border-radius:2px;overflow:hidden;">
+
+          <!-- Lube Oil -->
+          <div style="font-family:var(--f-head);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);background:rgba(212,145,58,.08);padding:8px 14px;border-bottom:1px solid var(--border);">Lube Oil (L.O.)</div>
+          <div class="rob-row"><div class="rob-cat">Main L.O. Sump Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nLoSump" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">Camshaft L.O. Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nLoCam" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">ME Cyl. L.O. Stor. Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nLoCylStor" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">ME Cyl. L.O. Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nLoCyl" placeholder="—"></div></div>
+
+          <!-- Fuel Oil -->
+          <div style="font-family:var(--f-head);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);background:rgba(212,145,58,.08);padding:8px 14px;border-bottom:1px solid var(--border);border-top:1px solid var(--border);">Fuel Oil (F.O.)</div>
+          <div class="rob-row"><div class="rob-cat">H.F.O. Serv. Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nFoHfoServ" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">H.F.O. Sett. Tk. 1</div><div class="rob-val"><input type="number" step="0.001" id="nFoHfoSett1" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">H.F.O. Sett. Tk. 2</div><div class="rob-val"><input type="number" step="0.001" id="nFoHfoSett2" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">F.O. Bunker Tank — Aft</div><div class="rob-val"><input type="number" step="0.001" id="nFoBunkAft" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">F.O. Bunker Tank — Port</div><div class="rob-val"><input type="number" step="0.001" id="nFoBunkPort" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">F.O. Bunker Tank — Starboard</div><div class="rob-val"><input type="number" step="0.001" id="nFoBunkSb" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">F.O. Bunker Tank — Forward</div><div class="rob-val"><input type="number" step="0.001" id="nFoBunkFwd" placeholder="—"></div></div>
+
+          <!-- Fresh Water -->
+          <div style="font-family:var(--f-head);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);background:rgba(212,145,58,.08);padding:8px 14px;border-bottom:1px solid var(--border);border-top:1px solid var(--border);">Fresh Water (F.W.)</div>
+          <div class="rob-row"><div class="rob-cat">Distilled F.W. Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nFwDistilled" placeholder="—"></div></div>
+          <div class="rob-row"><div class="rob-cat">Hydrophore Tk.</div><div class="rob-val"><input type="number" step="0.001" id="nFwHydro" placeholder="—"></div></div>
+        </div>
+      </div>
+
+      <!-- Remarks -->
+      <div class="nr-card">
+        <div class="nr-section-title">Remarks</div>
+        <textarea class="f-ctrl" id="nRemarks" rows="4" placeholder="Enter remarks here..." style="width:100%;"></textarea>
+      </div>
+
+      <!-- Signatures -->
+      <div class="nr-card">
+        <div class="nr-section-title">Signatures</div>
+        <div class="sig-row">
+          <div class="sig-box"><div class="sig-lbl">Date</div><input type="date" class="sig-inp" id="nSigDate"></div>
+          <div class="sig-box"><div class="sig-lbl">Sign by Duty Engineer</div><input type="text" class="sig-inp" id="nSigDuty" placeholder="Full name"></div>
+          <div class="sig-box"><div class="sig-lbl">Sign by Chief Engineer</div><input type="text" class="sig-inp" id="nSigChief" placeholder="Full name"></div>
+        </div>
+      </div>
+
+      <!-- Saved Records -->
+      <div class="nr-card" id="nrSavedPanel">
+        <div class="nr-section-title" style="display:flex;align-items:center;justify-content:space-between;">
+          Saved Reports
+          <span id="nrSavedCount" style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);font-weight:400;letter-spacing:.1em;"></span>
+        </div>
+        <div id="nrSavedList" style="padding:4px 0;"></div>
+      </div>
+
+    </div>
+
+    <div class="action-bar">
+      <div style="font-family:var(--f-mono);font-size:10px;color:var(--text-dim);">Daily Noon Report — Engine Department</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="clearForm()">Clear</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.print()">Print</button>
+        <button class="btn btn-primary btn-sm" onclick="saveForm()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Save Report
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const user = Auth.require();
+renderSidebar('noon-report');
+startClock('clock');
+
+const FIELDS = ['nShip','nVoyage','nDate','nLat','nLon','nCourse','nSpeed','nRpm','nSea','nDist','nEta','nRevCounter','nLoSump','nLoCam','nLoCylStor','nLoCyl','nFoHfoServ','nFoHfoSett1','nFoHfoSett2','nFoBunkAft','nFoBunkPort','nFoBunkSb','nFoBunkFwd','nFwDistilled','nFwHydro','nRemarks','nSigDate','nSigDuty','nSigChief'];
+
+// ── Init: use persisted working date or today ──
+const _nrWorkingDate = localStorage.getItem('elb_noon_workingDate');
+const _initDate = _nrWorkingDate || todayISO();
+document.getElementById('nDate').value = _initDate;
+document.getElementById('nSigDate').value = _initDate;
+document.getElementById('nShip').value = VESSEL_NAME;
+loadForm();
+renderSavedRecords();
+AutoDraft.init('noon-report');
+
+// ── Save ───────────────────────────────────────
+function saveForm() {
+  const date = document.getElementById('nDate').value;
+  if (!date) { showToast('Please select a date first.', 'error'); return; }
+  const data = { savedAt: Date.now() };
+  FIELDS.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
+  localStorage.setItem('elb_noon_' + date, JSON.stringify(data));
+  showToast('Noon report saved for ' + fmtDate(date) + '.', 'success');
+  AutoDraft.clear('noon-report');
+  clearFormFields();
+  renderSavedRecords();
+}
+
+// ── Clear fields & advance date by 1 day ──────
+function clearFormFields() {
+  // Capture current date BEFORE clearing fields (nDate is in FIELDS and would be wiped)
+  const currentDate = document.getElementById('nDate').value;
+  FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const dateEl = document.getElementById('nDate');
+  const sigDateEl = document.getElementById('nSigDate');
+  if (currentDate) {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + 1);
+    const next = d.toISOString().slice(0, 10);
+    dateEl.value = next;
+    if (sigDateEl) sigDateEl.value = next;
+  } else {
+    if (dateEl) dateEl.value = todayISO();
+    if (sigDateEl) sigDateEl.value = todayISO();
+  }
+  document.getElementById('nShip').value = VESSEL_NAME;
+  // Persist the advanced date so tab-switching keeps form empty
+  localStorage.setItem('elb_noon_workingDate', dateEl.value);
+}
+
+// ── Manual clear button ────────────────────────
+function clearForm() {
+  confirmDialog('Clear all fields?', () => {
+    clearFormFields();
+    showToast('Form cleared.', 'info');
+  });
+}
+
+// ── Load saved record into form ────────────────
+function loadForm() {
+  const date = document.getElementById('nDate').value || todayISO();
+  const raw = localStorage.getItem('elb_noon_' + date);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    FIELDS.forEach(id => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
+  } catch(e) { /* silent */ }
+}
+
+// ── Load a record from the saved table ────────
+function loadRecord(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    FIELDS.forEach(id => { const el = document.getElementById(id); if (el && data[id] != null) el.value = data[id]; });
+    document.getElementById('nShip').value = data['nShip'] || VESSEL_NAME;
+    showToast('Record loaded for ' + fmtDate(data['nDate']) + '.', 'info');
+    document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
+  } catch(e) { showToast('Could not load record.', 'error'); }
+}
+
+// ── Delete a saved record ──────────────────────
+function deleteRecord(key) {
+  confirmDialog('Delete this noon report? This cannot be undone.', () => {
+    localStorage.removeItem(key);
+    renderSavedRecords();
+    showToast('Record deleted.', 'info');
+  });
+}
+
+// ── Render saved records table ─────────────────
+function renderSavedRecords() {
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('elb_noon_') && k !== 'elb_noon_workingDate').sort().reverse();
+  const panel = document.getElementById('nrSavedPanel');
+  const count = document.getElementById('nrSavedCount');
+  const list  = document.getElementById('nrSavedList');
+  if (!panel || !list) return;
+  if (count) count.textContent = keys.length + ' record' + (keys.length !== 1 ? 's' : '');
+  if (!keys.length) {
+    list.innerHTML = `<div style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);font-style:italic;padding:8px 0;">No saved noon reports yet. Fill in the form above and click Save.</div>`;
+    return;
+  }
+  list.innerHTML = `<table class="tbl" style="width:100%;">
+    <thead><tr>
+      <th>Date</th><th>Voyage</th><th>Saved At</th><th>Duty Engineer</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${keys.map(key => {
+      try {
+        const d = JSON.parse(localStorage.getItem(key));
+        const savedAt = d.savedAt ? fmtDT(d.savedAt) : '—';
+        return `<tr>
+          <td><span style="font-family:var(--f-mono);color:var(--amber-lt);">${fmtDate(d.nDate)}</span></td>
+          <td style="font-family:var(--f-mono);font-size:11px;">${d.nVoyage || '—'}</td>
+          <td style="font-family:var(--f-mono);font-size:11px;color:var(--text-dim);">${savedAt}</td>
+          <td style="font-family:var(--f-body);font-size:13px;">${d.nSigDuty || '—'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-secondary btn-sm" onclick="loadRecord('${key}')" style="padding:3px 8px;font-size:10px;">Load</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRecord('${key}')" style="padding:3px 8px;font-size:10px;margin-left:4px;">Del</button>
+          </td>
+        </tr>`;
+      } catch(e) { return ''; }
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Date change: load saved data for that date ─
+document.getElementById('nDate').addEventListener('change', () => {
+  localStorage.setItem('elb_noon_workingDate', document.getElementById('nDate').value);
+  const sigDateEl = document.getElementById('nSigDate');
+  if (sigDateEl) sigDateEl.value = document.getElementById('nDate').value;
+  loadForm();
+});
+</script>
+<!-- ── Noon Report Watch Popup (QM1) ─────────────────────── -->
+<div class="modal-overlay hidden" id="watchModal" style="z-index:200;">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <div class="modal-title">📋 QM1 Watch — Noon Report (2200H – 0000H)</div>
+      <button class="modal-close" onclick="closeWatchModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-family:var(--f-body);font-size:13px;color:var(--text-dim);margin-bottom:16px;font-style:italic;">
+        QM1 watch period is active. The Noon Report is filed by QM1. Please enter the Duty Engineer.
+      </p>
+      <div class="form-group mb12">
+        <label class="f-label">Duty Engineer (Sign by Duty Engineer)</label>
+        <input type="text" class="f-ctrl" id="wDutyEngineer" placeholder="Full name">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" onclick="closeWatchModal()">Skip</button>
+      <button class="btn btn-primary btn-sm" onclick="applyWatchPersonnel()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Apply to Form
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+// ── Noon Report Watch Popup — QM1 (2200H–0000H) ───────────────────
+function _noonSlotsEmpty() {
+  const el = document.getElementById('nSigDuty');
+  return !el || !el.value.trim();
+}
+function _inNoonWindow() {
+  const h = new Date().getHours();
+  return h >= 22; // 2200–0000 (midnight resets to next day)
+}
+function openWatchModal() {
+  document.getElementById('wDutyEngineer').value = '';
+  document.getElementById('watchModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('wDutyEngineer').focus(), 120);
+}
+function closeWatchModal() {
+  document.getElementById('watchModal').classList.add('hidden');
+}
+function applyWatchPersonnel() {
+  const name = document.getElementById('wDutyEngineer').value.trim();
+  if (name) {
+    const el = document.getElementById('nSigDuty');
+    if (el) el.value = name;
+    showToast('Duty Engineer applied to Noon Report.', 'success');
+  }
+  closeWatchModal();
+}
+function _checkWatchTime() {
+  if (!document.getElementById('watchModal').classList.contains('hidden')) return;
+  if (_inNoonWindow() && _noonSlotsEmpty()) openWatchModal();
+}
+setTimeout(_checkWatchTime, 1000);
+setInterval(_checkWatchTime, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') setTimeout(_checkWatchTime, 500);
+});
+document.getElementById('watchModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('watchModal')) closeWatchModal();
+});
+</script>
+<style>
+@media print{.sidebar,.topbar,.action-bar{display:none!important;}.main-content{width:100%!important;}body{background:white!important;color:black!important;}.nr-card{border:1px solid #ccc!important;background:white!important;}.nr-input,.rob-val input,.f-ctrl,.sig-inp{color:black!important;border-color:#ccc!important;}.nr-label,.sig-lbl{color:#555!important;}.nr-section-title{color:#000!important;}.rob-cat{color:#333!important;background:#f5f5f5!important;}}
+</style>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(r => console.log('[PWA] SW ready:', r.scope))
+      .catch(e => console.warn('[PWA] SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>
